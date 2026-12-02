@@ -366,6 +366,10 @@ export default function WalletsPage() {
     };
   });
 
+  const totalInitialBalance = displayAccounts.reduce(
+    (sum, acc) => sum + (acc.startingBalance !== undefined ? acc.startingBalance : acc.balance),
+    0
+  );
   const totalBalance = displayAccounts.reduce((sum, acc) => sum + acc.balance, 0);
   const totalMonthlyIncome = displayAccounts.reduce((sum, acc) => sum + acc.monthlyIncome, 0);
   const totalMonthlyExpense = displayAccounts.reduce((sum, acc) => sum + acc.monthlyExpense, 0);
@@ -484,7 +488,14 @@ export default function WalletsPage() {
           )}
 
           {/* Monthly Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-white/80 dark:border-slate-800 shadow-lg shadow-slate-950/15">
+              <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">
+                <Banknote className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span>Total Initial Balance</span>
+              </div>
+              <div className="text-xl font-black text-slate-900 dark:text-slate-100 tabular-nums">{formatMMK(totalInitialBalance)}</div>
+            </div>
             <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-white/80 dark:border-slate-800 shadow-lg shadow-slate-950/15">
               <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">
                 <Wallet className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
