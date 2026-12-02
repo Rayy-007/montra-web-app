@@ -237,30 +237,30 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Organized Quick Actions Dock (Preserved 100%) */}
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-white/60 dark:border-slate-800 rounded-2xl p-1.5 shadow-lg shadow-sky-900/10 flex flex-wrap items-center gap-1.5">
+            {/* Organized Quick Actions Dock (Mobile: Add Expense + Add Income only; Desktop: Full Dock) */}
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-white/60 dark:border-slate-800 rounded-2xl p-1.5 shadow-lg shadow-sky-900/10 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
               <button
                 onClick={() => setIsExpenseModalOpen(true)}
-                className="flex-1 sm:flex-initial py-2 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                className="py-2.5 sm:py-2 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 flex-shrink-0" />
                 <span>Add Expense</span>
               </button>
 
               <button
                 onClick={() => setIsIncomeModalOpen(true)}
-                className="flex-1 sm:flex-initial py-2 px-3.5 bg-sky-50 dark:bg-sky-950/70 hover:bg-sky-100 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 font-semibold rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center space-x-1.5"
+                className="py-2.5 sm:py-2 px-3.5 bg-sky-50 dark:bg-sky-950/70 hover:bg-sky-100 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 font-semibold rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 flex-shrink-0" />
                 <span>Add Income</span>
               </button>
 
               <button
                 onClick={() => setIsTransferModalOpen(true)}
                 title="Move money between wallets"
-                className="flex-1 sm:flex-initial py-2 px-3.5 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-semibold rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center space-x-1.5"
+                className="hidden sm:flex py-2 px-3.5 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-semibold rounded-xl text-xs sm:text-sm transition-all items-center justify-center space-x-1.5 whitespace-nowrap"
               >
-                <ArrowLeftRight className="w-4 h-4" />
+                <ArrowLeftRight className="w-4 h-4 flex-shrink-0" />
                 <span>Move Money</span>
               </button>
 
@@ -269,19 +269,19 @@ export default function HomePage() {
               <button
                 onClick={() => router.push('/stats')}
                 title="Open Monthly & Yearly Stats"
-                className="py-2 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold rounded-xl text-xs transition-all flex items-center space-x-1.5"
+                className="hidden sm:flex py-2 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold rounded-xl text-xs transition-all items-center space-x-1.5 whitespace-nowrap"
               >
-                <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
                 <span>Stats</span>
               </button>
 
               <button
                 onClick={() => setIsSummaryModalOpen(true)}
                 title="Download Monthly Summary PDF"
-                className="py-2 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold rounded-xl text-xs transition-all flex items-center space-x-1.5"
+                className="hidden sm:flex py-2 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold rounded-xl text-xs transition-all items-center space-x-1.5 whitespace-nowrap"
               >
-                <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">PDF</span>
+                <Download className="w-4 h-4 flex-shrink-0" />
+                <span>PDF</span>
               </button>
             </div>
           </div>
