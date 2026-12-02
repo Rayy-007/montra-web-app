@@ -35,14 +35,14 @@ import { CategoryBadge, CategoryIcon, CATEGORY_ICON_PRESETS } from '../../compon
 import api from '../../lib/api';
 
 const PRESET_COLORS = [
-  '#10B981', // Emerald
+  '#0EA5E9', // Sky Blue
   '#6366F1', // Indigo
   '#EC4899', // Pink
   '#F59E0B', // Amber
   '#8B5CF6', // Purple
   '#06B6D4', // Cyan
   '#F43F5E', // Rose
-  '#0D9488', // Teal
+  '#0284C7', // Ocean Blue
   '#EAB308', // Yellow
   '#3B82F6', // Blue
 ];
@@ -86,7 +86,7 @@ export default function BudgetsPage() {
   const [selectedExistingCategoryId, setSelectedExistingCategoryId] = useState('');
   const [customCategoryName, setCustomCategoryName] = useState('');
   const [customPlannedAmount, setCustomPlannedAmount] = useState('');
-  const [customColor, setCustomColor] = useState('#10B981');
+  const [customColor, setCustomColor] = useState('#0EA5E9');
   const [customIcon, setCustomIcon] = useState('Tag');
   const [addLoading, setAddLoading] = useState(false);
 
@@ -332,7 +332,7 @@ export default function BudgetsPage() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
           <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Budget Left</div>
           <div className={`text-2xl font-black mt-1 ${
-            budgetData.summary.totalRemainingDiff >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+            budgetData.summary.totalRemainingDiff >= 0 ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
           }`}>
             {formatMMK(budgetData.summary.totalRemainingDiff)}
           </div>
@@ -360,7 +360,7 @@ export default function BudgetsPage() {
             onClick={() => router.push('/savings')}
             className="px-3 py-2 bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 rounded-xl text-xs font-bold flex items-center space-x-1.5 self-start sm:self-center flex-shrink-0 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
           >
-            <PiggyBank className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <PiggyBank className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
             <span>Savings Goals</span>
           </button>
         </div>
@@ -587,7 +587,7 @@ export default function BudgetsPage() {
                         {/* Diff (Planned - Actual) */}
                         <td className="px-6 py-4">
                           <span className={`text-xs font-bold px-2 py-1 rounded-lg ${
-                            cat.diff >= 0 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                            cat.diff >= 0 ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
                           }`}>
                             {formatMMK(cat.diff)}
                           </span>
@@ -612,7 +612,7 @@ export default function BudgetsPage() {
                                     ? 'bg-rose-500'
                                     : cat.percentageUsed > 80
                                     ? 'bg-amber-500'
-                                    : 'bg-emerald-500'
+                                    : 'bg-sky-500'
                                 }`}
                                 style={{ width: `${Math.min(cat.percentageUsed, 100)}%` }}
                               ></div>
@@ -675,7 +675,7 @@ export default function BudgetsPage() {
                         size="xs"
                       />
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                        cat.diff >= 0 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                        cat.diff >= 0 ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
                       }`}>
                         {formatMMK(cat.diff)} left
                       </span>
@@ -718,7 +718,7 @@ export default function BudgetsPage() {
                               ? 'bg-rose-500'
                               : cat.percentageUsed > 80
                               ? 'bg-amber-500'
-                              : 'bg-emerald-500'
+                              : 'bg-sky-500'
                           }`}
                           style={{ width: `${Math.min(cat.percentageUsed, 100)}%` }}
                         ></div>

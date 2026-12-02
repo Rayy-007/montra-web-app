@@ -164,7 +164,7 @@ const ChartTooltipCard = ({
           <span className="flex items-center space-x-1.5 text-slate-600 dark:text-slate-300">
             <span
               className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: entry.color || entry.fill || '#10B981' }}
+              style={{ backgroundColor: entry.color || entry.fill || '#0EA5E9' }}
             />
             <span>{entry.name}:</span>
           </span>
@@ -434,9 +434,9 @@ function MonthlyStatsView({
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider">
             <span>Income</span>
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
+            <TrendingUp className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5">
+          <div className="text-lg sm:text-2xl font-black text-cyan-700 dark:text-cyan-400 mt-1.5">
             {formatMMK(summary.totalIncome)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -479,9 +479,9 @@ function MonthlyStatsView({
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider">
             <span>Saved This Month</span>
-            <PiggyBank className="w-4 h-4 text-teal-500" />
+            <PiggyBank className="w-4 h-4 text-sky-500" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-teal-600 dark:text-teal-400 mt-1.5">
+          <div className="text-lg sm:text-2xl font-black text-sky-600 dark:text-sky-400 mt-1.5">
             {formatMMK(summary.totalSaved)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center space-x-1">
@@ -650,7 +650,7 @@ function MonthlyStatsView({
                   />
                   <Tooltip content={<ChartTooltipCard />} />
                   <Bar dataKey="Planned" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={18} />
-                  <Bar dataKey="Actual" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={18} />
+                  <Bar dataKey="Actual" fill="#0ea5e9" radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -746,9 +746,9 @@ function YearlyStatsView({
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider">
             <span>{summary.year} Income</span>
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
+            <TrendingUp className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5">
+          <div className="text-lg sm:text-2xl font-black text-cyan-700 dark:text-cyan-400 mt-1.5">
             {formatMMK(summary.totalIncome)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -791,9 +791,9 @@ function YearlyStatsView({
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider">
             <span>Total Saved</span>
-            <PiggyBank className="w-4 h-4 text-teal-500" />
+            <PiggyBank className="w-4 h-4 text-sky-500" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-teal-600 dark:text-teal-400 mt-1.5">
+          <div className="text-lg sm:text-2xl font-black text-sky-600 dark:text-sky-400 mt-1.5">
             {formatMMK(summary.totalSaved)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -816,8 +816,8 @@ function YearlyStatsView({
             </p>
           </div>
           <div className="flex items-center space-x-3 text-[11px] font-semibold">
-            <span className="flex items-center space-x-1.5 text-emerald-600 dark:text-emerald-400">
-              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
+            <span className="flex items-center space-x-1.5 text-sky-600 dark:text-sky-400">
+              <span className="w-2.5 h-2.5 rounded-sm bg-sky-500" />
               <span>Income</span>
             </span>
             <span className="flex items-center space-x-1.5 text-rose-600 dark:text-rose-400">
@@ -841,7 +841,7 @@ function YearlyStatsView({
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={formatCompactAxis} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTooltipCard titlePrefix={`${summary.year} • `} />} />
-              <Bar dataKey="income" name="Income" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={18} className="cursor-pointer" />
+              <Bar dataKey="income" name="Income" fill="#0ea5e9" radius={[4, 4, 0, 0]} maxBarSize={18} className="cursor-pointer" />
               <Bar dataKey="expense" name="Expense" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={18} className="cursor-pointer" />
             </BarChart>
           </ResponsiveContainer>
@@ -870,8 +870,8 @@ function YearlyStatsView({
                     <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="savedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
@@ -880,7 +880,7 @@ function YearlyStatsView({
                 <Tooltip content={<ChartTooltipCard titlePrefix={`${summary.year} • `} />} />
                 <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" opacity={0.5} />
                 <Area type="monotone" dataKey="net" name="Net Leftover" stroke="#6366f1" strokeWidth={2} fill="url(#netGrad)" />
-                <Area type="monotone" dataKey="saved" name="Saved to Goals" stroke="#14b8a6" strokeWidth={2} fill="url(#savedGrad)" />
+                <Area type="monotone" dataKey="saved" name="Saved to Goals" stroke="#0ea5e9" strokeWidth={2} fill="url(#savedGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -988,7 +988,7 @@ function YearlyStatsView({
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
                 >
                   <td className="py-2.5 px-4 font-bold text-slate-800 dark:text-slate-200">{row.label}</td>
-                  <td className="py-2.5 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                  <td className="py-2.5 px-4 text-right font-semibold text-cyan-700 dark:text-cyan-400">
                     {formatMMK(row.income)}
                   </td>
                   <td className="py-2.5 px-4 text-right font-semibold text-rose-600 dark:text-rose-400">
@@ -1001,7 +1001,7 @@ function YearlyStatsView({
                   >
                     {formatMMK(row.net)}
                   </td>
-                  <td className="py-2.5 px-4 text-right font-semibold text-teal-600 dark:text-teal-400">
+                  <td className="py-2.5 px-4 text-right font-semibold text-sky-600 dark:text-sky-400">
                     {formatMMK(row.saved)}
                   </td>
                   <td className="py-2.5 px-4 text-right font-semibold text-amber-600 dark:text-amber-400">

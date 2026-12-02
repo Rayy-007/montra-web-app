@@ -21,7 +21,7 @@ export const Logo: React.FC<LogoProps> = ({
   const logoIcon = (
     <div
       style={{ width: size, height: size }}
-      className={`relative flex-shrink-0 rounded-xl overflow-hidden shadow-md shadow-emerald-500/20 transition-transform duration-200 hover:scale-105 ${className}`}
+      className={`relative flex-shrink-0 rounded-xl overflow-hidden shadow-md shadow-sky-500/25 transition-transform duration-200 hover:scale-105 ${className}`}
     >
       <svg
         viewBox="0 0 512 512"
@@ -32,19 +32,19 @@ export const Logo: React.FC<LogoProps> = ({
       >
         <defs>
           <linearGradient id="logoBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#059669" />
-            <stop offset="50%" stopColor="#0d9488" />
-            <stop offset="100%" stopColor="#0284c7" />
+            <stop offset="0%" stopColor="#0369a1" />
+            <stop offset="50%" stopColor="#0ea5e9" />
+            <stop offset="100%" stopColor="#2563eb" />
           </linearGradient>
 
           <linearGradient id="logoInnerGlow" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.4" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
 
           <linearGradient id="logoMGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#ecfdf5" />
+            <stop offset="100%" stopColor="#f0f9ff" />
           </linearGradient>
         </defs>
 
@@ -92,8 +92,8 @@ export const Logo: React.FC<LogoProps> = ({
         <g transform="translate(108, 140) scale(0.45)">
           <path
             d="M0 -36 C1 -10 10 -1 36 0 C10 1 1 10 0 36 C-1 10 -10 1 -36 0 C-10 -1 -1 -10 0 -36 Z"
-            fill="#a7f3d0"
-            opacity="0.8"
+            fill="#bae6fd"
+            opacity="0.85"
           />
         </g>
       </svg>
@@ -105,7 +105,7 @@ export const Logo: React.FC<LogoProps> = ({
       {logoIcon}
       {withText && (
         <span
-          className={`font-black tracking-tight bg-gradient-to-r from-emerald-700 via-teal-600 to-teal-500 dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-300 bg-clip-text text-transparent ${
+          className={`font-black tracking-tight bg-gradient-to-r from-sky-700 via-sky-500 to-blue-600 dark:from-sky-300 dark:via-sky-400 dark:to-blue-400 bg-clip-text text-transparent ${
             textClassName || 'text-xl'
           }`}
         >

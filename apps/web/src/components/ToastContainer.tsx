@@ -30,8 +30,8 @@ const VARIANT_STYLES: Record<
     Icon: Trash2,
   },
   info: {
-    wrap: 'bg-sky-50/95 dark:bg-sky-950/95 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-100',
-    iconWrap: 'bg-sky-100 dark:bg-sky-900/80 text-sky-600 dark:text-sky-300',
+    wrap: 'bg-slate-50/95 dark:bg-slate-900/95 border-sky-200 dark:border-sky-800 text-slate-900 dark:text-slate-100',
+    iconWrap: 'bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-300',
     Icon: Info,
   },
   error: {
@@ -40,8 +40,8 @@ const VARIANT_STYLES: Record<
     Icon: AlertCircle,
   },
   success: {
-    wrap: 'bg-emerald-50/95 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100',
-    iconWrap: 'bg-emerald-100 dark:bg-emerald-900/80 text-emerald-600 dark:text-emerald-300',
+    wrap: 'bg-sky-50/95 dark:bg-sky-950/95 border-sky-300 dark:border-sky-700 text-sky-950 dark:text-sky-100',
+    iconWrap: 'bg-sky-500/15 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300',
     Icon: CheckCircle2,
   },
 };

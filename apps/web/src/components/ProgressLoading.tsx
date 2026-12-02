@@ -5,13 +5,13 @@ import { Sparkles, Loader2 } from 'lucide-react';
 
 interface ProgressLoadingProps {
   message?: string;
-  theme?: 'emerald' | 'indigo' | 'rose' | 'amber' | 'teal';
+  theme?: 'sky' | 'emerald' | 'indigo' | 'rose' | 'amber' | 'teal';
   compact?: boolean;
 }
 
 export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
   message = 'Loading data...',
-  theme = 'emerald',
+  theme = 'sky',
   compact = false,
 }) => {
   const [progress, setProgress] = useState(15);
@@ -30,15 +30,18 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
     return () => clearInterval(interval);
   }, []);
 
+  const skyTheme = {
+    bar: 'from-sky-500 to-blue-500',
+    badge: 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+    icon: 'text-sky-600 dark:text-sky-400',
+    track: 'bg-sky-100/70 dark:bg-sky-950/40',
+  };
+
   const themeStyles = {
-    emerald: {
-      bar: 'from-emerald-500 to-teal-400',
-      badge: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-      icon: 'text-emerald-600 dark:text-emerald-400',
-      track: 'bg-emerald-100/60 dark:bg-emerald-950/40',
-    },
+    sky: skyTheme,
+    emerald: skyTheme,
     indigo: {
-      bar: 'from-indigo-500 to-purple-400',
+      bar: 'from-indigo-500 to-blue-400',
       badge: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800',
       icon: 'text-indigo-600 dark:text-indigo-400',
       track: 'bg-indigo-100/60 dark:bg-indigo-950/40',
@@ -56,10 +59,10 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
       track: 'bg-amber-100/60 dark:bg-amber-950/40',
     },
     teal: {
-      bar: 'from-teal-500 to-emerald-400',
-      badge: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-800',
-      icon: 'text-teal-600 dark:text-teal-400',
-      track: 'bg-teal-100/60 dark:bg-teal-950/40',
+      bar: 'from-cyan-500 to-sky-500',
+      badge: 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
+      icon: 'text-cyan-600 dark:text-cyan-400',
+      track: 'bg-cyan-100/60 dark:bg-cyan-950/40',
     },
   }[theme];
 

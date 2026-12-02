@@ -40,8 +40,8 @@ const GOAL_ICONS = [
 ];
 
 const GOAL_COLORS = [
-  '#10B981', // Emerald
-  '#0EA5E9', // Sky
+  '#0EA5E9', // Sky Blue
+  '#0284C7', // Ocean Blue
   '#6366F1', // Indigo
   '#F59E0B', // Amber
   '#EC4899', // Pink
@@ -63,7 +63,7 @@ export default function SavingsPage() {
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goalIcon, setGoalIcon] = useState('PiggyBank');
-  const [goalColor, setGoalColor] = useState('#10B981');
+  const [goalColor, setGoalColor] = useState('#0EA5E9');
   const [savingGoal, setSavingGoal] = useState(false);
 
   // Allocate / Save Money Modal
@@ -121,7 +121,7 @@ export default function SavingsPage() {
     setGoalName('');
     setGoalTarget('');
     setGoalIcon('Laptop');
-    setGoalColor('#10B981');
+    setGoalColor('#0EA5E9');
     setIsGoalModalOpen(true);
   };
 
@@ -130,7 +130,7 @@ export default function SavingsPage() {
     setGoalName(goal.name);
     setGoalTarget(goal.targetAmount ? String(goal.targetAmount) : '');
     setGoalIcon(goal.icon || 'PiggyBank');
-    setGoalColor(goal.color || '#10B981');
+    setGoalColor(goal.color || '#0EA5E9');
     setIsGoalModalOpen(true);
   };
 
@@ -306,7 +306,7 @@ export default function SavingsPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Loading your account..." theme="emerald" />
+        <ProgressLoading message="Loading your account..." theme="sky" />
       </div>
     );
   }
@@ -332,7 +332,7 @@ export default function SavingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider">
+          <div className="flex items-center space-x-2 text-sky-600 dark:text-sky-400 text-xs font-semibold uppercase tracking-wider">
             <PiggyBank className="w-4 h-4" />
             <span>Personal Savings</span>
           </div>
@@ -353,14 +353,14 @@ export default function SavingsPage() {
             disabled={isRefreshing || loading}
             className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
           >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
+            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
             <span className="hidden sm:inline text-xs font-semibold">
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </span>
           </button>
           <button
             onClick={openCreateGoal}
-            className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-emerald-600/20 transition-all flex items-center space-x-2"
+            className="py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-sky-600/20 transition-all flex items-center space-x-2"
           >
             <Plus className="w-4 h-4" />
             <span>New Savings Goal</span>
@@ -369,8 +369,8 @@ export default function SavingsPage() {
       </div>
 
       {/* Simple Callout */}
-      <div className="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl p-4 flex items-start space-x-3 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
-        <Info className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
+      <div className="bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-2xl p-4 flex items-start space-x-3 text-xs sm:text-sm text-sky-900 dark:text-sky-200">
+        <Info className="w-5 h-5 text-sky-600 dark:text-sky-400 flex-shrink-0 mt-0.5" />
         <div>
           <span className="font-bold">Not Counted as Expense:</span> Money you save for your{' '}
           <strong>Laptop</strong> or <strong>General Savings</strong> in <strong>AYA Bank</strong> or{' '}
@@ -384,7 +384,7 @@ export default function SavingsPage() {
           <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
             Total Saved
           </div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
             {formatMMK(summary.totalSavedAllGoals)}
           </div>
         </div>
@@ -410,7 +410,7 @@ export default function SavingsPage() {
                   className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
                   <span>{wh.accountName}:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                  <span className="text-sky-600 dark:text-sky-400 font-bold">
                     {formatMMK(wh.totalEarmarked)}
                   </span>
                 </span>
@@ -427,11 +427,11 @@ export default function SavingsPage() {
       {/* Savings Goals Cards */}
       {loading && !savingsData ? (
         <div className="py-12 flex justify-center">
-          <ProgressLoading message="Loading your savings goals..." theme="emerald" />
+          <ProgressLoading message="Loading your savings goals..." theme="sky" />
         </div>
       ) : goals.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-12 text-center space-y-4 shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-100 dark:border-sky-900 flex items-center justify-center text-sky-600 dark:text-sky-400 mx-auto">
             <Laptop className="w-7 h-7" />
           </div>
           <div className="space-y-1 max-w-md mx-auto">
@@ -444,7 +444,7 @@ export default function SavingsPage() {
           </div>
           <button
             onClick={openCreateGoal}
-            className="inline-flex items-center space-x-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-emerald-600/20"
+            className="inline-flex items-center space-x-2 px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-sky-600/20"
           >
             <Plus className="w-4 h-4" />
             <span>Create Goal (e.g. Laptop)</span>
@@ -467,14 +467,14 @@ export default function SavingsPage() {
                 }`}
               >
                 <div>
-                  <div className="h-2 w-full" style={{ backgroundColor: goal.color || '#10B981' }} />
+                  <div className="h-2 w-full" style={{ backgroundColor: goal.color || '#0EA5E9' }} />
 
                   <div className="p-6 space-y-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-3">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm"
-                          style={{ backgroundColor: goal.color || '#10B981' }}
+                          style={{ backgroundColor: goal.color || '#0EA5E9' }}
                         >
                           <GoalIcon className="w-5 h-5" />
                         </div>
@@ -518,7 +518,7 @@ export default function SavingsPage() {
                           {formatMMK(goal.totalSaved)}
                         </span>
                         {goal.progressPercent !== null && (
-                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
                             {goal.progressPercent}%
                           </span>
                         )}
@@ -531,7 +531,7 @@ export default function SavingsPage() {
                               className="h-2.5 rounded-full transition-all duration-500"
                               style={{
                                 width: `${goal.progressPercent}%`,
-                                backgroundColor: goal.color || '#10B981',
+                                backgroundColor: goal.color || '#0EA5E9',
                               }}
                             />
                           </div>
@@ -579,7 +579,7 @@ export default function SavingsPage() {
                 <div className="px-6 pb-5 flex items-center space-x-2">
                   <button
                     onClick={() => openAllocateModal(goal, 'ADD')}
-                    className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs shadow-sm transition-colors flex items-center justify-center space-x-1.5"
+                    className="flex-1 py-2 px-3 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-xs shadow-sm transition-colors flex items-center justify-center space-x-1.5"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>Add Savings</span>
@@ -641,7 +641,7 @@ export default function SavingsPage() {
                     <span
                       className={`text-sm font-bold ${
                         isPositive
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-sky-600 dark:text-sky-400'
                           : 'text-amber-600 dark:text-amber-400'
                       }`}
                     >
@@ -675,7 +675,7 @@ export default function SavingsPage() {
             }}
           >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/60 dark:bg-emerald-950/30">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/60 dark:bg-sky-950/30">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {editingGoal ? 'Edit Savings Goal' : 'New Savings Goal'}
                 </h3>
@@ -698,7 +698,7 @@ export default function SavingsPage() {
                     value={goalName}
                     onChange={(e) => setGoalName(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -712,14 +712,14 @@ export default function SavingsPage() {
                       placeholder="0"
                       value={goalTarget}
                       onChange={(e) => setGoalTarget(e.target.value)}
-                      className="w-full text-xl font-black px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      className="w-full text-xl font-black px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
                     </span>
                   </div>
                   {parsedTargetNumber > 0 ? (
-                    <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 pl-1">
+                    <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-1.5 pl-1">
                       {formatMMK(parsedTargetNumber)}
                     </p>
                   ) : (
@@ -743,7 +743,7 @@ export default function SavingsPage() {
                           onClick={() => setGoalIcon(gi.id)}
                           className={`p-2 rounded-xl border text-xs font-semibold flex items-center space-x-2 transition-colors ${
                             goalIcon === gi.id
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                              ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 text-sky-700 dark:text-sky-300'
                               : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -779,7 +779,7 @@ export default function SavingsPage() {
                   <button
                     type="submit"
                     disabled={savingGoal}
-                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 disabled:opacity-50"
+                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md shadow-sky-600/20 disabled:opacity-50"
                   >
                     {savingGoal ? 'Saving...' : editingGoal ? 'Save Changes' : 'Create Goal'}
                   </button>
@@ -802,7 +802,7 @@ export default function SavingsPage() {
             }}
           >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-lg max-h-[92vh] overflow-y-auto animate-modal-slide">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/60 dark:bg-emerald-950/30">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/60 dark:bg-sky-950/30">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     {allocDirection === 'ADD'
@@ -835,7 +835,7 @@ export default function SavingsPage() {
                       onClick={() => setAllocMode('TRANSFER_AND_SAVE')}
                       className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                         allocMode === 'TRANSFER_AND_SAVE'
-                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm'
                           : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
@@ -846,7 +846,7 @@ export default function SavingsPage() {
                       onClick={() => setAllocMode('EARMARK')}
                       className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                         allocMode === 'EARMARK'
-                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm'
                           : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
@@ -930,14 +930,14 @@ export default function SavingsPage() {
                       onChange={(e) => setAllocAmount(e.target.value)}
                       required
                       min="1"
-                      className="w-full text-2xl font-black px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      className="w-full text-2xl font-black px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
                     </span>
                   </div>
                   {parsedAllocNumber > 0 && (
-                    <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 pl-1">
+                    <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-1.5 pl-1">
                       {formatMMK(parsedAllocNumber)}
                     </p>
                   )}
@@ -983,7 +983,7 @@ export default function SavingsPage() {
                     disabled={allocSubmitting}
                     className={`flex-1 py-2.5 px-4 text-sm font-semibold text-white rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center space-x-2 ${
                       allocDirection === 'ADD'
-                        ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                        ? 'bg-sky-600 hover:bg-sky-700 shadow-sky-600/20'
                         : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
                     }`}
                   >

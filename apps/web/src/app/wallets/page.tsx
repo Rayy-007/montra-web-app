@@ -277,7 +277,7 @@ export default function WalletsPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Loading your account..." theme="teal" />
+        <ProgressLoading message="Loading your account..." theme="sky" />
       </div>
     );
   }
@@ -304,7 +304,7 @@ export default function WalletsPage() {
       case 'SAVINGS':
         return 'from-amber-500 to-orange-600';
       default:
-        return 'from-emerald-500 to-teal-600';
+        return 'from-sky-500 to-blue-600';
     }
   };
 
@@ -378,7 +378,7 @@ export default function WalletsPage() {
       {/* Title Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-teal-600 dark:text-teal-400 text-xs font-semibold uppercase tracking-wider">
+          <div className="flex items-center space-x-2 text-sky-600 dark:text-sky-400 text-xs font-semibold uppercase tracking-wider">
             <Wallet className="w-4 h-4" />
             <span>Your Money Accounts</span>
           </div>
@@ -400,7 +400,7 @@ export default function WalletsPage() {
             title="Refresh wallet balances and transfers"
             className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
           >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-teal-600 dark:text-teal-400' : ''}`} />
+            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-sky-600 dark:text-sky-400' : ''}`} />
             <span className="hidden sm:inline text-xs font-semibold">
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </span>
@@ -409,7 +409,7 @@ export default function WalletsPage() {
             onClick={() => setIsTransferModalOpen(true)}
             disabled={displayAccounts.length < 2}
             title="Move money between KPay, Cash, KBZ Bank, or AYA Bank"
-            className="py-2.5 px-3.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-sky-600/20 transition-all flex items-center space-x-2 disabled:opacity-50"
+            className="py-2.5 px-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-600/20 transition-all flex items-center space-x-2 disabled:opacity-50"
           >
             <ArrowLeftRight className="w-4 h-4" />
             <span>Move Money</span>
@@ -417,7 +417,7 @@ export default function WalletsPage() {
           <button
             onClick={() => setIsAddModalOpen(true)}
             disabled={Boolean(creatingWalletName)}
-            className="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-teal-600/20 transition-all flex items-center space-x-2 disabled:opacity-60"
+            className="py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-sky-600/20 transition-all flex items-center space-x-2 disabled:opacity-60"
           >
             <Plus className="w-4 h-4" />
             <span>Add Wallet</span>
@@ -435,11 +435,11 @@ export default function WalletsPage() {
           <div className="text-xl font-black text-slate-900 dark:text-slate-100">{formatMMK(totalBalance)}</div>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center space-x-2 text-emerald-600 dark:text-emerald-400 text-xs font-medium uppercase tracking-wider mb-1">
+          <div className="flex items-center space-x-2 text-cyan-700 dark:text-cyan-400 text-xs font-medium uppercase tracking-wider mb-1">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>{monthLabel} Income</span>
           </div>
-          <div className="text-xl font-black text-emerald-600 dark:text-emerald-400">{formatMMK(totalMonthlyIncome)}</div>
+          <div className="text-xl font-black text-cyan-700 dark:text-cyan-400">{formatMMK(totalMonthlyIncome)}</div>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div className="flex items-center space-x-2 text-rose-500 dark:text-rose-400 text-xs font-medium uppercase tracking-wider mb-1">
@@ -453,7 +453,7 @@ export default function WalletsPage() {
       {/* Wallets Cards Grid */}
       {financeLoading && displayAccounts.length === 0 && !creatingWalletName ? (
         <div className="py-12 flex justify-center">
-          <ProgressLoading message="Loading wallet balances..." theme="teal" />
+          <ProgressLoading message="Loading wallet balances..." theme="sky" />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -521,7 +521,7 @@ export default function WalletsPage() {
                       </span>
                       <div className="flex items-center space-x-1.5">
                         {acc.isCarriedOver && (
-                          <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-[10px] font-semibold">
+                          <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[10px] font-semibold">
                             <Sparkles className="w-2.5 h-2.5" />
                             <span>From Last Month</span>
                           </span>
@@ -537,8 +537,8 @@ export default function WalletsPage() {
                       {formatMMK(acc.balance)}
                     </div>
                     {acc.earmarkedSavings > 0 && (
-                      <div className="mt-1.5 flex items-center justify-between text-[11px] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 rounded-lg px-2.5 py-1">
-                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                      <div className="mt-1.5 flex items-center justify-between text-[11px] bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/40 rounded-lg px-2.5 py-1">
+                        <span className="text-sky-700 dark:text-sky-300 font-medium">
                           In Savings Goals: {formatMMK(acc.earmarkedSavings)}
                         </span>
                         <span className="text-slate-700 dark:text-slate-200 font-bold">
@@ -559,7 +559,7 @@ export default function WalletsPage() {
                     <div className="grid grid-cols-3 gap-2">
                       <div>
                         <div className="text-[10px] text-slate-400 uppercase font-medium">Income</div>
-                        <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-sm font-bold text-cyan-700 dark:text-cyan-400">
                           {formatMMK(acc.monthlyIncome)}
                         </div>
                       </div>
@@ -573,7 +573,7 @@ export default function WalletsPage() {
                         <div className="text-[10px] text-slate-400 uppercase font-medium">Leftover</div>
                         <div
                           className={`text-sm font-bold ${acc.monthlyNet >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-sky-600 dark:text-sky-400'
                             : 'text-rose-500 dark:text-rose-400'
                             }`}
                         >
@@ -605,7 +605,7 @@ export default function WalletsPage() {
                       </div>
                       <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                         <div
-                          className={`h-2 rounded-full transition-all duration-500 ${budgetUsage > 90 ? 'bg-rose-500' : budgetUsage > 70 ? 'bg-amber-500' : 'bg-teal-500'
+                          className={`h-2 rounded-full transition-all duration-500 ${budgetUsage > 90 ? 'bg-rose-500' : budgetUsage > 70 ? 'bg-amber-500' : 'bg-sky-500'
                             }`}
                           style={{ width: `${budgetUsage}%` }}
                         />
@@ -622,8 +622,8 @@ export default function WalletsPage() {
 
           {/* Skeleton Card Placeholder while creating a new wallet */}
           {creatingWalletName && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-teal-400/70 dark:border-teal-600/60 shadow-sm overflow-hidden animate-pulse">
-              <div className="bg-gradient-to-r from-teal-500/80 to-emerald-600/80 px-6 py-4 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-sky-400/70 dark:border-sky-600/60 shadow-sm overflow-hidden animate-pulse">
+              <div className="bg-gradient-to-r from-sky-500/80 to-blue-600/80 px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 rounded-xl bg-white/25 flex items-center justify-center">
                     <RotateCw className="w-5 h-5 text-white animate-spin" />
@@ -786,7 +786,7 @@ export default function WalletsPage() {
             }}
           >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-teal-50/50 dark:bg-teal-950/30">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/50 dark:bg-sky-950/30">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Add New Wallet</h3>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
@@ -807,7 +807,7 @@ export default function WalletsPage() {
                     value={walletName}
                     onChange={(e) => setWalletName(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -830,7 +830,7 @@ export default function WalletsPage() {
                             : 'DAILY_SPENDING'
                       );
                     }}
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   >
                     <option value="CASH" className="dark:bg-slate-900">Cash in Hand</option>
                     <option value="MOBILE_WALLET" className="dark:bg-slate-900">Mobile Wallet (KPay, Wave, AYA Pay)</option>
@@ -876,7 +876,7 @@ export default function WalletsPage() {
                           onClick={() => setWalletIcon(preset.id)}
                           className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                             isSelected
-                              ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shadow-sm'
+                              ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shadow-sm'
                               : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                           }`}
                           title={preset.label}
@@ -896,7 +896,7 @@ export default function WalletsPage() {
                   <select
                     value={walletRole}
                     onChange={(e) => setWalletRole(e.target.value as any)}
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   >
                     <option value="DAILY_SPENDING" className="dark:bg-slate-900">Daily Use (KPay, AYA Pay,Everyday Cash)</option>
                     <option value="RESERVE" className="dark:bg-slate-900">Main Bank / Backup (KBZ Bank)</option>
@@ -915,14 +915,14 @@ export default function WalletsPage() {
                       placeholder="0"
                       value={initialBalance}
                       onChange={(e) => setInitialBalance(e.target.value)}
-                      className="w-full text-xl font-black text-slate-900 dark:text-slate-100 px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      className="w-full text-xl font-black text-slate-900 dark:text-slate-100 px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
                     </span>
                   </div>
                   {parsedInitialBalance > 0 && (
-                    <p className="text-xs font-bold text-teal-600 dark:text-teal-400 mt-1 pl-1">
+                    <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-1 pl-1">
                       {formatMMK(parsedInitialBalance)}
                     </p>
                   )}
@@ -939,7 +939,7 @@ export default function WalletsPage() {
                       placeholder="e.g. 350000"
                       value={budgetLimit}
                       onChange={(e) => setBudgetLimit(e.target.value)}
-                      className="w-full text-sm font-semibold px-3 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      className="w-full text-sm font-semibold px-3 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
@@ -962,7 +962,7 @@ export default function WalletsPage() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-md shadow-teal-600/20 transition-all"
+                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md shadow-sky-600/20 transition-all"
                   >
                     Save Wallet
                   </button>
@@ -985,15 +985,15 @@ export default function WalletsPage() {
             }}
           >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-teal-50/50 dark:bg-teal-950/30">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/50 dark:bg-sky-950/30">
                 <div className="flex items-center space-x-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-900/60 flex items-center justify-center text-teal-600 dark:text-teal-400">
+                  <div className="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-900/60 flex items-center justify-center text-sky-600 dark:text-sky-400">
                     <Edit2 className="w-4 h-4" />
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Edit Wallet</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Update name, purpose, or balance for <span className="font-semibold text-teal-600 dark:text-teal-400">{monthLabel} {year}</span>
+                      Update name, purpose, or balance for <span className="font-semibold text-sky-600 dark:text-sky-400">{monthLabel} {year}</span>
                     </p>
                   </div>
                 </div>
@@ -1015,7 +1015,7 @@ export default function WalletsPage() {
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   />
                 </div>
 
@@ -1026,7 +1026,7 @@ export default function WalletsPage() {
                   <select
                     value={editType}
                     onChange={(e) => setEditType(e.target.value as any)}
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   >
                     <option value="CASH" className="dark:bg-slate-900">Cash in Hand</option>
                     <option value="MOBILE_WALLET" className="dark:bg-slate-900">Mobile Wallet (KPay, Wave, AYA Pay)</option>
@@ -1072,7 +1072,7 @@ export default function WalletsPage() {
                           onClick={() => setEditIcon(preset.id)}
                           className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                             isSelected
-                              ? 'border-teal-500 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shadow-sm'
+                              ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shadow-sm'
                               : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                           }`}
                           title={preset.label}
@@ -1092,7 +1092,7 @@ export default function WalletsPage() {
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as any)}
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                   >
                     <option value="DAILY_SPENDING" className="dark:bg-slate-900">Daily Use (KPay, AYA Pay, Everyday Cash)</option>
                     <option value="RESERVE" className="dark:bg-slate-900">Main Bank / Backup (KBZ Bank)</option>
@@ -1121,14 +1121,14 @@ export default function WalletsPage() {
                       value={editBalance}
                       onChange={(e) => setEditBalance(e.target.value)}
                       required
-                      className="w-full text-2xl font-black text-slate-900 dark:text-slate-100 px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      className="w-full text-2xl font-black text-slate-900 dark:text-slate-100 px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
                     </span>
                   </div>
                   {editBalance !== '' && !isNaN(Number(editBalance)) && (
-                    <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mt-1 pl-0.5">
+                    <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 mt-1 pl-0.5">
                       {formatMMK(Number(editBalance))}
                     </p>
                   )}
@@ -1144,7 +1144,7 @@ export default function WalletsPage() {
                       placeholder="e.g. 350000"
                       value={editBudgetLimit}
                       onChange={(e) => setEditBudgetLimit(e.target.value)}
-                      className="w-full text-sm font-semibold px-3 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      className="w-full text-sm font-semibold px-3 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
@@ -1168,7 +1168,7 @@ export default function WalletsPage() {
                   <button
                     type="submit"
                     disabled={editLoading}
-                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-md shadow-teal-600/20 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md shadow-sky-600/20 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
                   >
                     {editLoading ? (
                       <span>Saving...</span>
@@ -1275,7 +1275,7 @@ export default function WalletsPage() {
                 <div className="text-center mb-6">
                   <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">Reset Monthly Starting Balances</h3>
                   <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Set all starting wallet balances to <span className="font-semibold text-slate-900 dark:text-slate-100">0 MMK</span> for <span className="font-bold text-teal-600 dark:text-teal-400">{monthLabel} {year}</span>?
+                    Set all starting wallet balances to <span className="font-semibold text-slate-900 dark:text-slate-100">0 MMK</span> for <span className="font-bold text-sky-600 dark:text-sky-400">{monthLabel} {year}</span>?
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl p-2.5 text-left">
                     This only changes {monthLabel} {year}. Your earlier months remain untouched.
