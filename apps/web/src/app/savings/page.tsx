@@ -30,6 +30,7 @@ import { formatMMK, MONTHS, formatDateTime, toLocalDateTimeInput } from '../../l
 import { ProgressLoading } from '../../components/ProgressLoading';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
+import { SegmentedBarcodeBar } from '../../components/SegmentedBarcodeBar';
 import api from '../../lib/api';
 
 const GOAL_ICONS = [
@@ -328,45 +329,106 @@ export default function SavingsPage() {
   const parsedAllocNumber = parseFloat(allocAmount.replace(/,/g, '')) || 0;
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-sky-600 dark:text-sky-400 text-xs font-semibold uppercase tracking-wider">
-            <PiggyBank className="w-4 h-4" />
-            <span>Personal Savings</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
-            Savings Goals
-          </h1>
-          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">
-              {monthLabel} {year}
-            </span>
-            <InfoTooltip content="Save money for goals like Laptop or General Savings inside AYA Bank or Cash—never counted as Expenses." />
-          </div>
-        </div>
+    <div className="space-y-6 animate-fade-in">
+      {/* Daylight Horizon Hero (Reference Screen 3 Mood) */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-sky-400 to-cyan-400 dark:from-sky-950 dark:via-slate-900 dark:to-cyan-950 p-4 sm:p-6 shadow-xl shadow-sky-500/15 dark:shadow-black/40 border border-sky-300/40 dark:border-sky-800/50">
+        {/* Decorative Horizon Cloud Glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 right-6 w-72 h-72 rounded-full bg-white/25 dark:bg-sky-400/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-12 w-64 h-64 rounded-full bg-cyan-200/30 dark:bg-cyan-500/10 blur-3xl"
+        />
 
-        <div className="flex items-center space-x-2.5">
-          <button
-            onClick={() => loadSavings(true)}
-            disabled={isRefreshing || loading}
-            className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
-          >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
-            <span className="hidden sm:inline text-xs font-semibold">
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </span>
-          </button>
-          <button
-            onClick={openCreateGoal}
-            className="py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-sky-600/20 transition-all flex items-center space-x-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Savings Goal</span>
-          </button>
+        <div className="relative z-10 space-y-5">
+          {/* Header & Single-Row Mobile Dock */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-white">
+              <div className="flex items-center space-x-2 text-sky-50 text-xs font-bold uppercase tracking-wider">
+                <PiggyBank className="w-4 h-4" />
+                <span>Personal Savings</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-0.5">
+                Savings Goals
+              </h1>
+              <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-sky-50/90 font-medium mt-1">
+                <span className="font-semibold text-white">
+                  {monthLabel} {year}
+                </span>
+                <InfoTooltip content="Save money for goals like Laptop or General Savings inside AYA Bank or Cash—never counted as Expenses." />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+              <button
+                onClick={() => loadSavings(true)}
+                disabled={isRefreshing || loading}
+                className="p-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+              >
+                <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline text-xs font-semibold">
+                  {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                </span>
+              </button>
+              <button
+                onClick={openCreateGoal}
+                className="flex-1 sm:flex-initial py-2.5 px-4 bg-white hover:bg-sky-50 text-sky-700 font-bold rounded-xl text-xs sm:text-sm shadow-lg shadow-sky-900/15 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 flex-shrink-0" />
+                <span>New Savings Goal</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Floating Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-sky-900/10">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                Total Saved
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
+                {formatMMK(summary.totalSavedAllGoals)}
+              </div>
+            </div>
+
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-sky-900/10">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                Added in {monthLabel} {year}
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-cyan-700 dark:text-cyan-400 mt-1 tabular-nums">
+                +{formatMMK(summary.savedSelectedMonth)}
+              </div>
+            </div>
+
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-sky-900/10">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                Stored In Wallets
+              </div>
+              {walletHoldings.length > 0 ? (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {walletHoldings.map((wh) => (
+                    <span
+                      key={wh.accountId}
+                      className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                    >
+                      <span>{wh.accountName}:</span>
+                      <span className="text-sky-600 dark:text-sky-400 font-bold tabular-nums">
+                        {formatMMK(wh.totalEarmarked)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-sm font-medium text-slate-400 mt-1.5">
+                  No wallet money saved yet
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Simple Callout */}
       <div className="bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-2xl p-4 flex items-start space-x-3 text-xs sm:text-sm text-sky-900 dark:text-sky-200">
@@ -375,52 +437,6 @@ export default function SavingsPage() {
           <span className="font-bold">Not Counted as Expense:</span> Money you save for your{' '}
           <strong>Laptop</strong> or <strong>General Savings</strong> in <strong>AYA Bank</strong> or{' '}
           <strong>Cash</strong> will never increase your monthly Expenses or Budgets.
-        </div>
-      </div>
-
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Total Saved
-          </div>
-          <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
-            {formatMMK(summary.totalSavedAllGoals)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Added in {monthLabel} {year}
-          </div>
-          <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
-            +{formatMMK(summary.savedSelectedMonth)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Stored In Wallets
-          </div>
-          {walletHoldings.length > 0 ? (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {walletHoldings.map((wh) => (
-                <span
-                  key={wh.accountId}
-                  className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                >
-                  <span>{wh.accountName}:</span>
-                  <span className="text-sky-600 dark:text-sky-400 font-bold">
-                    {formatMMK(wh.totalEarmarked)}
-                  </span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <div className="text-sm font-medium text-slate-400 mt-1.5">
-              No wallet money saved yet
-            </div>
-          )}
         </div>
       </div>
 
@@ -525,18 +541,16 @@ export default function SavingsPage() {
                       </div>
 
                       {goal.targetAmount && goal.progressPercent !== null && (
-                        <div className="mt-2 space-y-1">
-                          <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
-                            <div
-                              className="h-2.5 rounded-full transition-all duration-500"
-                              style={{
-                                width: `${goal.progressPercent}%`,
-                                backgroundColor: goal.color || '#0EA5E9',
-                              }}
-                            />
-                          </div>
+                        <div className="mt-2 space-y-1.5">
+                          <SegmentedBarcodeBar
+                            percent={goal.progressPercent}
+                            color={goal.color || '#0EA5E9'}
+                            segments={28}
+                            heightClass="h-2.5"
+                            ariaLabel={`${goal.name}: ${goal.progressPercent}%`}
+                          />
                           {remaining !== null && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 text-right">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 text-right tabular-nums">
                               {remaining === 0 ? 'Goal reached!' : `${formatMMK(remaining)} left`}
                             </div>
                           )}

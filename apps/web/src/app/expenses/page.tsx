@@ -176,10 +176,10 @@ export default function ExpensesPage() {
 
   const totalFilteredExpense = filteredTransactions.reduce((sum, tx) => sum + Number(tx.amount), 0);
 
-  // Most total expense amount category calculation
-  const { topCategory, topCategoryPercentage } = useMemo(() => {
+  // Most total expense amount category & top-3 share calculation
+  const { topCategory, topCategoryPercentage, topCategories } = useMemo(() => {
     if (!filteredTransactions.length || totalFilteredExpense <= 0) {
-      return { topCategory: null, topCategoryPercentage: 0 };
+      return { topCategory: null, topCategoryPercentage: 0, topCategories: [] };
     }
 
     const categoryMap: Record<string, { id: string; name: string; color?: string; total: number; count: number }> = {};
@@ -207,7 +207,14 @@ export default function ExpensesPage() {
     const top = sorted[0] || null;
     const percentage = top ? Math.round((top.total / totalFilteredExpense) * 100) : 0;
 
-    return { topCategory: top, topCategoryPercentage: percentage };
+    return {
+      topCategory: top,
+      topCategoryPercentage: percentage,
+      topCategories: sorted.slice(0, 3).map((cat) => ({
+        ...cat,
+        pct: Math.round((cat.total / totalFilteredExpense) * 100),
+      })),
+    };
   }, [filteredTransactions, totalFilteredExpense]);
 
   if (authLoading || !user) {
@@ -221,121 +228,160 @@ export default function ExpensesPage() {
   const currentMonthName = MONTHS.find((m) => m.value === month)?.label || 'Month';
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Title & Action Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-rose-600 dark:text-rose-400 text-xs font-semibold uppercase tracking-wider">
-            <Receipt className="w-4 h-4" />
-            <span>Expense Ledger</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
-            Expenses
-          </h1>
-          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">{currentMonthName} {year}</span>
-            <InfoTooltip content="Track and categorize every outgoing transaction across your cash and digital accounts with real-time analytics." />
-          </div>
-        </div>
+    <div className="space-y-6 animate-fade-in">
+      {/* Sky-Mist Spotlight Header (Reference Screen 2 Mood) */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100/95 via-sky-50/80 to-white dark:from-sky-950/70 dark:via-slate-900 dark:to-slate-950 p-4 sm:p-6 border border-sky-200/80 dark:border-sky-800/50 shadow-sm space-y-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full bg-sky-300/25 dark:bg-sky-500/10 blur-3xl"
+        />
 
-        <div className="flex items-center space-x-2.5">
-          {/* Refresh Button */}
-          <button
-            onClick={() => {
-              loadTransactions(true);
-              refreshData();
-            }}
-            disabled={isRefreshing || loading}
-            title="Refresh expenses data"
-            className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
-          >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-rose-600 dark:text-rose-400' : ''}`} />
-            <span className="hidden sm:inline text-xs font-semibold">
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </span>
-          </button>
-
-          {/* Add Expense Button */}
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-rose-600/20 transition-all flex items-center space-x-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add New Expense</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Summary KPI Cards: Total Expense & Most Total Expense Amount Category */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Total Expense Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-2 text-rose-600 dark:text-rose-400 text-xs font-semibold uppercase tracking-wider">
-              <TrendingDown className="w-4 h-4" />
-              <span>Total Expense</span>
+        {/* Title & Single-Row Mobile Action Dock */}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center space-x-2 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider">
+              <Receipt className="w-4 h-4" />
+              <span>Expense Ledger</span>
             </div>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60">
-              {filteredTransactions.length} {filteredTransactions.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
-            {formatMMK(totalFilteredExpense)}
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {searchTerm || selectedWallet !== 'ALL' || selectedCategory !== 'ALL' ? (
-              <span>Filtered expenses for <strong className="text-slate-700 dark:text-slate-300">{currentMonthName} {year}</strong></span>
-            ) : (
-              <span>Total spending logged in <strong className="text-slate-700 dark:text-slate-300">{currentMonthName} {year}</strong></span>
-            )}
-          </p>
-        </div>
-
-        {/* Most Total Expense Amount Category Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-2 text-amber-600 dark:text-amber-400 text-xs font-semibold uppercase tracking-wider">
-              <Flame className="w-4 h-4" />
-              <span>Top Spending Category</span>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
+              Expenses
+            </h1>
+            <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium mt-1">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">{currentMonthName} {year}</span>
+              <InfoTooltip content="Track and categorize every outgoing transaction across your cash and digital accounts with real-time analytics." />
             </div>
-            {topCategory && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60">
-                {topCategoryPercentage}% of total
+          </div>
+
+          <div className="flex items-center gap-2 self-stretch sm:self-auto">
+            {/* Refresh Button */}
+            <button
+              onClick={() => {
+                loadTransactions(true);
+                refreshData();
+              }}
+              disabled={isRefreshing || loading}
+              title="Refresh expenses data"
+              className="p-2.5 bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+            >
+              <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-rose-600 dark:text-rose-400' : ''}`} />
+              <span className="hidden sm:inline text-xs font-semibold">
+                {isRefreshing ? 'Refreshing...' : 'Refresh'}
               </span>
-            )}
+            </button>
+
+            {/* Add Expense Button */}
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex-1 sm:flex-initial py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-lg shadow-rose-600/20 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Add New Expense</span>
+            </button>
           </div>
-          {topCategory ? (
-            <>
-              <div className="flex items-baseline space-x-2.5">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  {formatMMK(topCategory.total)}
+        </div>
+
+        {/* Featured Expense Spotlight Card (KPIs + Live Top-3 Category Share Strip) */}
+        <div className="relative z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-100 dark:border-slate-800 shadow-lg shadow-sky-900/5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:divide-x sm:divide-slate-100 dark:sm:divide-slate-800">
+            {/* Total Expense */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider">
+                  <TrendingDown className="w-4 h-4" />
+                  <span>Total Expense</span>
+                </div>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/60 tabular-nums">
+                  {filteredTransactions.length} {filteredTransactions.length === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
-              <div className="flex items-center space-x-2 mt-1.5">
-                <span
-                  className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: topCategory.color || '#f43f5e' }}
-                />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                  {topCategory.name}
-                </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">
-                  ({topCategory.count} {topCategory.count === 1 ? 'transaction' : 'transactions'})
-                </span>
+              <div className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums">
+                {formatMMK(totalFilteredExpense)}
               </div>
-            </>
-          ) : (
-            <>
-              <div className="text-2xl sm:text-3xl font-black text-slate-400 dark:text-slate-600 tracking-tight">
-                0 MMK
-              </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                No expense transactions logged yet
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {searchTerm || selectedWallet !== 'ALL' || selectedCategory !== 'ALL' ? (
+                  <span>Filtered expenses for <strong className="text-slate-700 dark:text-slate-300">{currentMonthName} {year}</strong></span>
+                ) : (
+                  <span>Total spending logged in <strong className="text-slate-700 dark:text-slate-300">{currentMonthName} {year}</strong></span>
+                )}
               </p>
-            </>
+            </div>
+
+            {/* Top Spending Category */}
+            <div className="sm:pl-4 space-y-1">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
+                  <Flame className="w-4 h-4" />
+                  <span>Top Spending Category</span>
+                </div>
+                {topCategory && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 tabular-nums">
+                    {topCategoryPercentage}% of total
+                  </span>
+                )}
+              </div>
+              {topCategory ? (
+                <>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
+                    {formatMMK(topCategory.total)}
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: topCategory.color || '#f43f5e' }}
+                    />
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                      {topCategory.name}
+                    </span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                      ({topCategory.count} {topCategory.count === 1 ? 'transaction' : 'transactions'})
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-400 dark:text-slate-600 tracking-tight tabular-nums">
+                    0 MMK
+                  </div>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                    No expense transactions logged yet
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Live Top-3 Category Stacked Distribution Strip */}
+          {topCategories.length > 0 && (
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex gap-0.5">
+                {topCategories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500"
+                    style={{
+                      width: `${Math.max(cat.pct, 4)}%`,
+                      backgroundColor: cat.color || '#f43f5e',
+                    }}
+                    title={`${cat.name}: ${cat.pct}%`}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                {topCategories.map((cat) => (
+                  <span key={cat.id} className="inline-flex items-center space-x-1.5">
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: cat.color || '#f43f5e' }}
+                    />
+                    <span className="truncate max-w-[140px]">{cat.name}</span>
+                    <span className="text-slate-400 dark:text-slate-500 tabular-nums">{cat.pct}%</span>
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-      </div>
+      </section>
 
       {/* Filter, Search, and Sort Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3 transition-colors">

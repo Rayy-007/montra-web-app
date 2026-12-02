@@ -32,6 +32,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { SetBudgetModal, BudgetCategoryItem } from '../../components/SetBudgetModal';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { CategoryBadge, CategoryIcon, CATEGORY_ICON_PRESETS } from '../../components/CategoryIcon';
+import { SegmentedBarcodeBar } from '../../components/SegmentedBarcodeBar';
 import api from '../../lib/api';
 
 const PRESET_COLORS = [
@@ -266,78 +267,128 @@ export default function BudgetsPage() {
 
   const currentMonthName = MONTHS.find((m) => m.value === month)?.label || 'Month';
   const existingCategories = allCategories.filter((c) => c.type === 'EXPENSE');
+  const totalPlanned = Number(budgetData.summary?.totalPlannedBudget || 0);
+  const totalActual = Number(budgetData.summary?.totalActualExpense || 0);
+  const rawOverallPct = totalPlanned > 0 ? Math.round((totalActual / totalPlanned) * 100) : 0;
+  const clampedOverallPct = Math.min(rawOverallPct, 100);
+  const ringRadius = 22;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (clampedOverallPct / 100) * ringCircumference;
+  const ringColor =
+    rawOverallPct > 100 ? '#fb7185' : rawOverallPct > 80 ? '#fbbf24' : '#ffffff';
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Title Header with Action Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400 text-xs font-semibold uppercase tracking-wider">
-            <PieChartIcon className="w-4 h-4" />
-            <span>Budget Planner</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
-            Budgets
-          </h1>
-          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">{currentMonthName} {year}</span>
-            <InfoTooltip content="Set a monthly spending limit for each category and see how much budget is left." />
-          </div>
-        </div>
+    <div className="space-y-6 animate-fade-in">
+      {/* Azure-to-Indigo Control Center Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-600 dark:from-sky-950 dark:via-slate-900 dark:to-indigo-950 p-4 sm:p-6 shadow-xl shadow-blue-600/15 dark:shadow-black/40 border border-sky-400/30 dark:border-indigo-800/50">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-white/15 dark:bg-indigo-400/10 blur-3xl"
+        />
 
-        <div className="flex items-center space-x-2.5">
-          <button
-            onClick={() => {
-              loadBudgets(true);
-              refreshData();
-            }}
-            disabled={isRefreshing || loading}
-            title="Refresh budget allocations"
-            className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
-          >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
-            <span className="hidden sm:inline text-xs font-semibold">
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </span>
-          </button>
-          <button
-            onClick={() => {
-              setMode('NEW');
-              setIsAddModalOpen(true);
-            }}
-            className="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-indigo-600/20 transition-all flex items-center space-x-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Custom Budget</span>
-          </button>
-        </div>
-      </div>
+        <div className="relative z-10 space-y-5">
+          {/* Header & Single-Row Mobile Dock */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3.5 text-white">
+              {/* SVG Budget Health Ring */}
+              <div className="relative w-14 h-14 flex-shrink-0 flex items-center justify-center bg-white/15 dark:bg-slate-900/50 rounded-2xl border border-white/25 backdrop-blur-sm">
+                <svg className="w-12 h-12 -rotate-90" viewBox="0 0 56 56">
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.22)"
+                    strokeWidth="5"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={ringRadius}
+                    fill="none"
+                    stroke={ringColor}
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <span className="absolute text-[11px] font-black text-white tabular-nums">
+                  {rawOverallPct}%
+                </span>
+              </div>
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Planned Budget</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {formatMMK(budgetData.summary.totalPlannedBudget)}
+              <div>
+                <div className="flex items-center space-x-2 text-sky-100 text-xs font-bold uppercase tracking-wider">
+                  <PieChartIcon className="w-4 h-4" />
+                  <span>Budget Planner</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-0.5">
+                  Budgets
+                </h1>
+                <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-sky-100/90 font-medium mt-0.5">
+                  <span className="font-semibold text-white">{currentMonthName} {year}</span>
+                  <InfoTooltip content="Set a monthly spending limit for each category and see how much budget is left." />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+              <button
+                onClick={() => {
+                  loadBudgets(true);
+                  refreshData();
+                }}
+                disabled={isRefreshing || loading}
+                title="Refresh budget allocations"
+                className="p-2.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+              >
+                <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline text-xs font-semibold">
+                  {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                </span>
+              </button>
+              <button
+                onClick={() => {
+                  setMode('NEW');
+                  setIsAddModalOpen(true);
+                }}
+                className="flex-1 sm:flex-initial py-2.5 px-4 bg-white hover:bg-sky-50 text-blue-700 font-bold rounded-xl text-xs sm:text-sm shadow-lg shadow-blue-900/15 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 flex-shrink-0" />
+                <span>Add Custom Budget</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Planned Budget</div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums">
+                {formatMMK(budgetData.summary.totalPlannedBudget)}
+              </div>
+            </div>
+
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Actual Spent</div>
+              <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                {formatMMK(budgetData.summary.totalActualExpense)}
+              </div>
+            </div>
+
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
+              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Budget Left</div>
+              <div className={`text-xl sm:text-2xl font-black mt-1 tabular-nums ${
+                budgetData.summary.totalRemainingDiff >= 0 ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
+              }`}>
+                {formatMMK(budgetData.summary.totalRemainingDiff)}
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Actual Spent</div>
-          <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
-            {formatMMK(budgetData.summary.totalActualExpense)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm transition-colors">
-          <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Budget Left</div>
-          <div className={`text-2xl font-black mt-1 ${
-            budgetData.summary.totalRemainingDiff >= 0 ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
-          }`}>
-            {formatMMK(budgetData.summary.totalRemainingDiff)}
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* Simple Bank Top-Up & Savings Reminder */}
       {(insights?.coachMetrics?.totalReserveDraws || 0) > 0 || budgetData.summary.totalRemainingDiff < 0 ? (
@@ -605,18 +656,19 @@ export default function BudgetsPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                              <div
-                                className={`h-2 rounded-full transition-all duration-500 ${
-                                  isOverBudget
-                                    ? 'bg-rose-500'
-                                    : cat.percentageUsed > 80
-                                    ? 'bg-amber-500'
-                                    : 'bg-sky-500'
-                                }`}
-                                style={{ width: `${Math.min(cat.percentageUsed, 100)}%` }}
-                              ></div>
-                            </div>
+                            <SegmentedBarcodeBar
+                              percent={cat.percentageUsed}
+                              segments={24}
+                              heightClass="h-2"
+                              color={
+                                isOverBudget
+                                  ? '#f43f5e'
+                                  : cat.percentageUsed > 80
+                                  ? '#f59e0b'
+                                  : '#0ea5e9'
+                              }
+                              ariaLabel={`${cat.categoryName}: ${cat.percentageUsed}%`}
+                            />
                           </div>
                         </td>
 
@@ -711,18 +763,19 @@ export default function BudgetsPage() {
                           </span>
                         )}
                       </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                        <div
-                          className={`h-2 rounded-full transition-all duration-500 ${
-                            isOverBudget
-                              ? 'bg-rose-500'
-                              : cat.percentageUsed > 80
-                              ? 'bg-amber-500'
-                              : 'bg-sky-500'
-                          }`}
-                          style={{ width: `${Math.min(cat.percentageUsed, 100)}%` }}
-                        ></div>
-                      </div>
+                      <SegmentedBarcodeBar
+                        percent={cat.percentageUsed}
+                        segments={28}
+                        heightClass="h-2"
+                        color={
+                          isOverBudget
+                            ? '#f43f5e'
+                            : cat.percentageUsed > 80
+                            ? '#f59e0b'
+                            : '#0ea5e9'
+                        }
+                        ariaLabel={`${cat.categoryName}: ${cat.percentageUsed}%`}
+                      />
                     </div>
 
                     {/* Quick Actions */}

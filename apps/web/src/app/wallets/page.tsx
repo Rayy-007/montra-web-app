@@ -373,82 +373,142 @@ export default function WalletsPage() {
   const parsedInitialBalance = parseFloat(initialBalance.replace(/,/g, '')) || 0;
   const parsedBudgetLimit = parseFloat(budgetLimit.replace(/,/g, '')) || 0;
 
+  const dailyTotal = displayAccounts
+    .filter((a) => a.role !== 'RESERVE' && a.role !== 'SAVINGS_HOLDING')
+    .reduce((sum, a) => sum + Math.max(0, a.balance), 0);
+  const reserveTotal = displayAccounts
+    .filter((a) => a.role === 'RESERVE')
+    .reduce((sum, a) => sum + Math.max(0, a.balance), 0);
+  const savingsTotal = displayAccounts
+    .filter((a) => a.role === 'SAVINGS_HOLDING')
+    .reduce((sum, a) => sum + Math.max(0, a.balance), 0);
+  const roleBase = Math.max(dailyTotal + reserveTotal + savingsTotal, 1);
+  const dailyPct = Math.round((dailyTotal / roleBase) * 100);
+  const reservePct = Math.round((reserveTotal / roleBase) * 100);
+  const savingsPct = Math.max(0, 100 - dailyPct - reservePct);
+
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Title Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-sky-600 dark:text-sky-400 text-xs font-semibold uppercase tracking-wider">
-            <Wallet className="w-4 h-4" />
-            <span>Your Money Accounts</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-0.5">
-            Wallets &amp; Accounts
-          </h1>
-          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">
-              {monthLabel} {year}
-            </span>
-            <InfoTooltip content="Keep Cash, KPay, KBZ Bank, and AYA Bank organized. Balances carry forward automatically each month." />
-          </div>
-        </div>
+    <div className="space-y-6 animate-fade-in">
+      {/* Ocean-Navy Vault Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-blue-700 to-slate-900 dark:from-slate-900 dark:via-sky-950 dark:to-blue-950 p-4 sm:p-6 shadow-xl shadow-blue-900/20 dark:shadow-black/50 border border-sky-400/25 dark:border-sky-800/50">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-sky-300/15 blur-3xl"
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleRefresh}
-            disabled={isRefreshing || financeLoading}
-            title="Refresh wallet balances and transfers"
-            className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center space-x-1.5 disabled:opacity-50"
-          >
-            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-sky-600 dark:text-sky-400' : ''}`} />
-            <span className="hidden sm:inline text-xs font-semibold">
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </span>
-          </button>
-          <button
-            onClick={() => setIsTransferModalOpen(true)}
-            disabled={displayAccounts.length < 2}
-            title="Move money between KPay, Cash, KBZ Bank, or AYA Bank"
-            className="py-2.5 px-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-blue-600/20 transition-all flex items-center space-x-2 disabled:opacity-50"
-          >
-            <ArrowLeftRight className="w-4 h-4" />
-            <span>Move Money</span>
-          </button>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            disabled={Boolean(creatingWalletName)}
-            className="py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm shadow-lg shadow-sky-600/20 transition-all flex items-center space-x-2 disabled:opacity-60"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Wallet</span>
-          </button>
-        </div>
-      </div>
+        <div className="relative z-10 space-y-5">
+          {/* Title Header & Clean Action Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-white">
+              <div className="flex items-center space-x-2 text-sky-200 text-xs font-bold uppercase tracking-wider">
+                <Wallet className="w-4 h-4" />
+                <span>Your Money Accounts</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-0.5">
+                Wallets &amp; Accounts
+              </h1>
+              <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-sky-100/90 font-medium mt-1">
+                <span className="font-semibold text-white">
+                  {monthLabel} {year}
+                </span>
+                <InfoTooltip content="Keep Cash, KPay, KBZ Bank, and AYA Bank organized. Balances carry forward automatically each month." />
+              </div>
+            </div>
 
-      {/* Monthly Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">
-            <Wallet className="w-3.5 h-3.5" />
-            <span>Total Balance</span>
+            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+              <button
+                onClick={handleRefresh}
+                disabled={isRefreshing || financeLoading}
+                title="Refresh wallet balances and transfers"
+                className="p-2.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+              >
+                <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline text-xs font-semibold">
+                  {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                </span>
+              </button>
+              <button
+                onClick={() => setIsTransferModalOpen(true)}
+                disabled={displayAccounts.length < 2}
+                title="Move money between KPay, Cash, KBZ Bank, or AYA Bank"
+                className="flex-1 sm:flex-initial py-2.5 px-3.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+              >
+                <ArrowLeftRight className="w-4 h-4 flex-shrink-0" />
+                <span>Move Money</span>
+              </button>
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                disabled={Boolean(creatingWalletName)}
+                className="flex-1 sm:flex-initial py-2.5 px-4 bg-white hover:bg-sky-50 text-sky-800 font-bold rounded-xl text-xs sm:text-sm shadow-lg shadow-slate-950/20 transition-all flex items-center justify-center space-x-1.5 disabled:opacity-60 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 flex-shrink-0" />
+                <span>Add Wallet</span>
+              </button>
+            </div>
           </div>
-          <div className="text-xl font-black text-slate-900 dark:text-slate-100">{formatMMK(totalBalance)}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center space-x-2 text-cyan-700 dark:text-cyan-400 text-xs font-medium uppercase tracking-wider mb-1">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>{monthLabel} Income</span>
+
+          {/* Wallet Role Allocation Split Strip */}
+          {displayAccounts.length > 0 && (
+            <div className="bg-white/10 dark:bg-slate-900/50 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 dark:border-sky-800/40 space-y-2 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-sky-100">
+                <span className="font-bold text-white uppercase tracking-wider text-[10px]">
+                  Vault Role Allocation
+                </span>
+                <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                  <span className="inline-flex items-center space-x-1.5">
+                    <span className="w-2 h-2 rounded-full bg-sky-300" />
+                    <span>Daily: {formatMMK(dailyTotal)}</span>
+                  </span>
+                  <span className="inline-flex items-center space-x-1.5">
+                    <span className="w-2 h-2 rounded-full bg-indigo-300" />
+                    <span>Bank: {formatMMK(reserveTotal)}</span>
+                  </span>
+                  <span className="inline-flex items-center space-x-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-300" />
+                    <span>Savings: {formatMMK(savingsTotal)}</span>
+                  </span>
+                </div>
+              </div>
+              <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden flex gap-0.5">
+                {dailyTotal > 0 && (
+                  <div className="h-full bg-sky-300 rounded-l-full transition-all duration-500" style={{ width: `${dailyPct}%` }} />
+                )}
+                {reserveTotal > 0 && (
+                  <div className="h-full bg-indigo-300 transition-all duration-500" style={{ width: `${reservePct}%` }} />
+                )}
+                {savingsTotal > 0 && (
+                  <div className="h-full bg-amber-300 rounded-r-full transition-all duration-500" style={{ width: `${savingsPct}%` }} />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Monthly Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-white/80 dark:border-slate-800 shadow-lg shadow-slate-950/15">
+              <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">
+                <Wallet className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <span>Total Balance</span>
+              </div>
+              <div className="text-xl font-black text-slate-900 dark:text-slate-100 tabular-nums">{formatMMK(totalBalance)}</div>
+            </div>
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-white/80 dark:border-slate-800 shadow-lg shadow-slate-950/15">
+              <div className="flex items-center space-x-2 text-cyan-700 dark:text-cyan-400 text-xs font-medium uppercase tracking-wider mb-1">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>{monthLabel} Income</span>
+              </div>
+              <div className="text-xl font-black text-cyan-700 dark:text-cyan-400 tabular-nums">{formatMMK(totalMonthlyIncome)}</div>
+            </div>
+            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 border border-white/80 dark:border-slate-800 shadow-lg shadow-slate-950/15">
+              <div className="flex items-center space-x-2 text-rose-500 dark:text-rose-400 text-xs font-medium uppercase tracking-wider mb-1">
+                <TrendingDown className="w-3.5 h-3.5" />
+                <span>{monthLabel} Expenses</span>
+              </div>
+              <div className="text-xl font-black text-rose-500 dark:text-rose-400 tabular-nums">{formatMMK(totalMonthlyExpense)}</div>
+            </div>
           </div>
-          <div className="text-xl font-black text-cyan-700 dark:text-cyan-400">{formatMMK(totalMonthlyIncome)}</div>
         </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center space-x-2 text-rose-500 dark:text-rose-400 text-xs font-medium uppercase tracking-wider mb-1">
-            <TrendingDown className="w-3.5 h-3.5" />
-            <span>{monthLabel} Expenses</span>
-          </div>
-          <div className="text-xl font-black text-rose-500 dark:text-rose-400">{formatMMK(totalMonthlyExpense)}</div>
-        </div>
-      </div>
+      </section>
 
       {/* Wallets Cards Grid */}
       {financeLoading && displayAccounts.length === 0 && !creatingWalletName ? (

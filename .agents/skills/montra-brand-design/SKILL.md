@@ -32,6 +32,19 @@ Avoid generic, template-looking AI UI:
 - **Typography & tabular discipline**: Use `tabular-nums` on all currency figures, percentages, and chart readouts so numbers align cleanly. Pair bold, tight headings (`font-black tracking-tight`) with calm, readable micro-labels.
 - **Expressive micro-visualizations over flat bars**: Prefer refined Recharts area sparklines with soft vertical gradients and clean tooltips, or segmented/tick-style progress bars (`2–3px` crisp vertical ticks or multi-stop rounded bars) instead of repetitive plain gray boxes.
 - **Whitespace & mobile thumb ergonomics**: Maintain generous padding (`p-5` / `rounded-2xl` or `rounded-3xl`), crisp `1px` borders, and keep `pb-24 md:pb-8` bottom clearance for the fixed mobile navigation bar.
+- **Mobile Action Dock Discipline**: Never allow 3+ hero action buttons to wrap awkwardly onto two lines on `< sm` viewports. Use `whitespace-nowrap`, keep mobile hero docks to at most 2 primary side-by-side actions (`grid-cols-2` or compact flex), and move secondary utilities (`Move Money`, `Stats`, `PDF`) to `hidden sm:flex` when already accessible elsewhere on mobile.
+
+### Multi-Page Atmospheric Mood Matrix (Same Family, Distinct Page Moods)
+Avoid pasting identical hero banners across every route. Vary the sky-blue atmospheric tone and embed a purpose-built hero micro-widget per page:
+| Route | Mood & Gradient | Hero Micro-Widget |
+| :--- | :--- | :--- |
+| `/` (Home) | Vivid Sky-Azure (`sky-600 -> sky-500 -> blue-600`) | Total Balance + Quick-Look Daily Spending `AreaChart` |
+| `/incomes` | Bright Sky-Cyan Dawn (`sky-600 -> cyan-500 -> teal-500`) | Expected vs. Received collection progress bar |
+| `/expenses` | Crisp Sky-Mist Spotlight (`sky-100 -> sky-50 -> white`) | Featured Expense Spotlight + Top-3 Category stacked bar |
+| `/budgets` | Azure-Indigo Control (`sky-600 -> blue-600 -> indigo-600`) | SVG Budget Health Ring + `SegmentedBarcodeBar` limits |
+| `/savings` | Daylight Horizon (`sky-500 -> sky-400 -> cyan-400`) | Horizon cloud glow + `SegmentedBarcodeBar` goal cards |
+| `/wallets` | Ocean-Navy Vault (`sky-700 -> blue-700 -> slate-900`) | Wallet Role Allocation split strip (`Daily` / `Bank` / `Savings`) |
+| `/stats` | Midnight Sky Studio (`slate-900 -> sky-950 -> blue-950`) | Frosted dark-glass mode & period control dock |
 
 ---
 

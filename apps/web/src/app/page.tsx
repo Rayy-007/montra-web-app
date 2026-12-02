@@ -41,6 +41,7 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { getWalletVisual } from '../components/WalletBadge';
 import { ProgressLoading } from '../components/ProgressLoading';
 import { InfoTooltip } from '../components/InfoTooltip';
+import { SegmentedBarcodeBar } from '../components/SegmentedBarcodeBar';
 import api from '../lib/api';
 
 const TRANSFER_TAG_LABELS: Record<string, string> = {
@@ -102,8 +103,6 @@ const SpendingSparkTooltip = ({
     </div>
   );
 };
-
-const BARCODE_SEGMENTS = 28;
 
 export default function HomePage() {
   const router = useRouter();
@@ -701,10 +700,6 @@ export default function HomePage() {
                 const totalExp = insights.actualInsight.totalExpense || 1;
                 const pct = Math.min(Math.round((item.amount / totalExp) * 100), 100);
                 const color = item.color || '#0ea5e9';
-                const filledSegments = Math.max(
-                  pct > 0 ? 1 : 0,
-                  Math.round((pct / 100) * BARCODE_SEGMENTS)
-                );
                 return (
                   <div
                     key={item.categoryId}
@@ -728,25 +723,11 @@ export default function HomePage() {
                       </span>
                     </div>
 
-                    {/* Reference-inspired Segmented Barcode Progress Track */}
-                    <div
-                      className="grid gap-[2px] h-2.5 items-stretch"
-                      style={{ gridTemplateColumns: `repeat(${BARCODE_SEGMENTS}, minmax(0, 1fr))` }}
-                      aria-label={`${item.categoryName}: ${pct}%`}
-                    >
-                      {Array.from({ length: BARCODE_SEGMENTS }).map((_, idx) => {
-                        const isFilled = idx < filledSegments;
-                        return (
-                          <span
-                            key={idx}
-                            className={`rounded-[2px] transition-opacity duration-300 ${
-                              isFilled ? '' : 'bg-slate-200/80 dark:bg-slate-700/60'
-                            }`}
-                            style={isFilled ? { backgroundColor: color } : undefined}
-                          />
-                        );
-                      })}
-                    </div>
+                    <SegmentedBarcodeBar
+                      percent={pct}
+                      color={color}
+                      ariaLabel={`${item.categoryName}: ${pct}%`}
+                    />
                   </div>
                 );
               })}
