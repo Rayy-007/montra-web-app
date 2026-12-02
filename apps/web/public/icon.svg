@@ -2,9 +2,9 @@
   <defs>
     <!-- Background Gradient -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#059669" />
-      <stop offset="50%" stop-color="#0d9488" />
-      <stop offset="100%" stop-color="#0284c7" />
+      <stop offset="0%" stop-color="#0369a1" />
+      <stop offset="50%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#2563eb" />
     </linearGradient>
 
     <!-- Subtle Inner Glow -->
@@ -21,7 +21,7 @@
 
     <linearGradient id="mGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#ecfdf5" />
+      <stop offset="100%" stop-color="#f0f9ff" />
     </linearGradient>
   </defs>
 
@@ -55,8 +55,8 @@
   <g transform="translate(108, 140) scale(0.45)">
     <path 
       d="M0 -36 C1 -10 10 -1 36 0 C10 1 1 10 0 36 C-1 10 -10 1 -36 0 C-10 -1 -1 -10 0 -36 Z" 
-      fill="#a7f3d0" 
-      opacity="0.8"
+      fill="#bae6fd" 
+      opacity="0.85"
     />
   </g>
 </svg>

@@ -91,10 +91,10 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
     >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/40 dark:bg-emerald-950/30">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/50 dark:bg-sky-950/30">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-sky-600 dark:text-sky-400" />
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Add Income</h3>
@@ -129,7 +129,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               value={source}
               onChange={(e) => setSource(e.target.value)}
               required
-              className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
 
@@ -146,13 +146,13 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
                 onChange={(e) => setExpectedAmount(e.target.value)}
                 required
                 min={1}
-                className="w-full text-2xl font-bold text-slate-900 dark:text-slate-100 px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:outline-none focus:bg-white dark:focus:bg-slate-800 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600"
+                className="w-full text-2xl font-bold text-slate-900 dark:text-slate-100 px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:outline-none focus:bg-white dark:focus:bg-slate-800 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600"
               />
               <span className="absolute right-4 top-4 text-xs font-bold text-slate-400 dark:text-slate-500">Kyat</span>
             </div>
             {expectedAmount && Number(expectedAmount) > 0 && (
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 pl-1">
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">{formatMMK(Number(expectedAmount))}</span>
+                <span className="font-semibold text-sky-600 dark:text-sky-400">{formatMMK(Number(expectedAmount))}</span>
               </p>
             )}
           </div>
@@ -166,7 +166,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               type="datetime-local"
               value={expectedDate}
               onChange={(e) => setExpectedDate(e.target.value)}
-              className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-900 dark:text-slate-100"
+              className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none text-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -177,7 +177,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
                 type="checkbox"
                 checked={isReceivedInstantly}
                 onChange={(e) => setIsReceivedInstantly(e.target.checked)}
-                className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500"
               />
               <div>
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Mark as already received</p>
@@ -193,7 +193,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
                 <select
                   value={targetAccountId}
                   onChange={(e) => setTargetAccountId(e.target.value)}
-                  className="w-full text-sm font-medium px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-900 dark:text-slate-100"
+                  className="w-full text-sm font-medium px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none text-slate-900 dark:text-slate-100"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id} className="dark:bg-slate-800">
@@ -215,7 +215,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               placeholder="e.g. Q3 bonus payment, invoice #123..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full text-sm px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
 
@@ -231,7 +231,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md shadow-sky-600/20 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
             >
               {loading
                 ? <span>Saving...</span>

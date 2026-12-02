@@ -364,7 +364,7 @@ export function MonthlySummaryModal({
           {/* Top Sticky Toolbar (Hidden in Print) */}
           <div className="no-print sticky top-0 z-50 flex items-center justify-between px-3 sm:px-8 py-3 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800 text-white shadow-lg">
             <div className="flex items-center space-x-2.5 sm:space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400">
                 <FileText className="w-4 h-4" />
               </div>
               <div>
@@ -383,7 +383,7 @@ export function MonthlySummaryModal({
                 type="button"
                 onClick={handleDownloadPDF}
                 disabled={loading || isDownloading}
-                className="py-2 px-3 sm:px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center space-x-1.5 sm:space-x-2 disabled:opacity-50 cursor-pointer"
+                className="py-2 px-3 sm:px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-md shadow-sky-600/20 transition-all flex items-center space-x-1.5 sm:space-x-2 disabled:opacity-50 cursor-pointer"
                 title="Download PDF File"
               >
                 {isDownloading ? (
@@ -426,7 +426,7 @@ export function MonthlySummaryModal({
           <div className="flex-1 p-3 sm:p-6 md:p-10 flex justify-center">
             {loading ? (
               <div className="min-h-[50vh] flex flex-col items-center justify-center space-y-3 text-slate-300">
-                <RotateCw className="w-8 h-8 animate-spin text-emerald-500" />
+                <RotateCw className="w-8 h-8 animate-spin text-sky-500" />
                 <p className="text-sm font-medium">Compiling {monthLabel} {year} summary report...</p>
               </div>
             ) : (
@@ -446,7 +446,7 @@ export function MonthlySummaryModal({
                         <div className="text-lg font-black tracking-tight text-slate-900">
                           MONTRA
                         </div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-sky-600">
                           Modern Money Tracker
                         </div>
                       </div>
@@ -456,7 +456,7 @@ export function MonthlySummaryModal({
                       <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                         Financial Summary
                       </div>
-                      <div className="text-sm font-bold text-emerald-600">
+                      <div className="text-sm font-bold text-sky-600">
                         {monthLabel} {year}
                       </div>
                       <div className="text-xs text-slate-500">
@@ -468,11 +468,11 @@ export function MonthlySummaryModal({
                   {/* Executive KPI Performance Ribbon */}
                   <div className="pdf-kpi-grid grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                     <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 flex items-center space-x-1">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700 flex items-center space-x-1">
                         <TrendingUp className="w-3.5 h-3.5" />
                         <span>Total Income</span>
                       </div>
-                      <div className="text-lg sm:text-xl font-black text-emerald-600">
+                      <div className="text-lg sm:text-xl font-black text-cyan-700">
                         {formatMMK(actualIncome)}
                       </div>
                     </div>
@@ -494,7 +494,7 @@ export function MonthlySummaryModal({
                       </div>
                       <div
                         className={`text-lg sm:text-xl font-black ${
-                          netSurplus >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                          netSurplus >= 0 ? 'text-sky-700' : 'text-rose-600'
                         }`}
                       >
                         {formatMMK(netSurplus)}
@@ -502,7 +502,7 @@ export function MonthlySummaryModal({
                     </div>
 
                     <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 flex items-center space-x-1">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 flex items-center space-x-1">
                         <Wallet className="w-3.5 h-3.5" />
                         <span>Total Liquid</span>
                       </div>
@@ -517,7 +517,7 @@ export function MonthlySummaryModal({
                 <div className="pdf-section space-y-3">
                   <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                     <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-                      <Wallet className="w-4 h-4 text-emerald-600" />
+                      <Wallet className="w-4 h-4 text-sky-600" />
                       <span>1. Wallets &amp; Starting Balances</span>
                     </h3>
                     <span className="text-xs text-slate-500">
@@ -546,7 +546,7 @@ export function MonthlySummaryModal({
                               <td className="py-2.5 px-3 text-right font-medium text-slate-700">
                                 {formatMMK(Number(acc.startingBalance) || 0)}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-semibold text-emerald-600">
+                              <td className="py-2.5 px-3 text-right font-semibold text-cyan-700">
                                 +{formatMMK(Number(acc.monthlyIncome) || 0)}
                               </td>
                               <td className="py-2.5 px-3 text-right font-semibold text-rose-500">
@@ -566,7 +566,7 @@ export function MonthlySummaryModal({
                             <td className="py-2 px-3 text-right text-slate-800">
                               {formatMMK(totalStartingBalance)}
                             </td>
-                            <td className="py-2 px-3 text-right text-emerald-600">
+                            <td className="py-2 px-3 text-right text-cyan-700">
                               +{formatMMK(totalMonthlyIncome)}
                             </td>
                             <td className="py-2 px-3 text-right text-rose-600">
@@ -629,7 +629,7 @@ export function MonthlySummaryModal({
                                   {formatMMK(cat.actualExpense)}
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-bold">
-                                  <span className={cat.diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                                  <span className={cat.diff >= 0 ? 'text-sky-700' : 'text-rose-600'}>
                                     {formatMMK(cat.diff)}
                                   </span>
                                 </td>
@@ -640,7 +640,7 @@ export function MonthlySummaryModal({
                                         ? 'bg-rose-100 text-rose-700'
                                         : cat.percentageUsed > 80
                                         ? 'bg-amber-100 text-amber-800'
-                                        : 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-sky-100 text-sky-800'
                                     }`}
                                   >
                                     {cat.percentageUsed}%
@@ -662,7 +662,7 @@ export function MonthlySummaryModal({
                               {formatMMK(totalActualActiveBudgetExpense)}
                             </td>
                             <td className="py-2 px-3 text-right font-black">
-                              <span className={totalActiveBudgetDiff >= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                              <span className={totalActiveBudgetDiff >= 0 ? 'text-sky-700' : 'text-rose-600'}>
                                 {formatMMK(totalActiveBudgetDiff)}
                               </span>
                             </td>
@@ -687,7 +687,7 @@ export function MonthlySummaryModal({
                 <div className="pdf-section space-y-3">
                   <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                     <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-                      <TrendingUp className="w-4 h-4 text-emerald-600" />
+                      <TrendingUp className="w-4 h-4 text-sky-600" />
                       <span>3. Incomes &amp; Revenue Streams</span>
                     </h3>
                     <span className="text-xs text-slate-500">
@@ -711,12 +711,12 @@ export function MonthlySummaryModal({
                             <tr key={p.id} className="hover:bg-slate-50/50">
                               <td className="py-2.5 px-3 font-semibold text-slate-900">{p.source}</td>
                               <td className="py-2.5 px-3 text-right text-slate-600">{formatMMK(p.expectedAmount)}</td>
-                              <td className="py-2.5 px-3 text-right font-bold text-emerald-600">{formatMMK(p.actualAmount)}</td>
+                              <td className="py-2.5 px-3 text-right font-bold text-cyan-700">{formatMMK(p.actualAmount)}</td>
                               <td className="py-2.5 px-3 text-right">
                                 <span
                                   className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                     p.status === 'RECEIVED'
-                                      ? 'bg-emerald-100 text-emerald-800'
+                                      ? 'bg-sky-100 text-sky-800'
                                       : 'bg-amber-100 text-amber-800'
                                   }`}
                                 >
@@ -744,7 +744,7 @@ export function MonthlySummaryModal({
                             <td className="py-2 px-3 text-right font-bold text-slate-700">
                               {formatMMK(incomeList.reduce((sum, p) => sum + (Number(p.expectedAmount) || 0), 0))}
                             </td>
-                            <td className="py-2 px-3 text-right font-black text-emerald-600">
+                            <td className="py-2 px-3 text-right font-black text-cyan-700">
                               {formatMMK(incomeList.reduce((sum, p) => sum + (Number(p.actualAmount) || 0), 0))}
                             </td>
                             <td className="py-2 px-3 text-right text-slate-500 text-[10px]">
@@ -819,7 +819,7 @@ export function MonthlySummaryModal({
                   <div className="pdf-section space-y-3">
                     <div className="flex items-center justify-between pb-1 border-b border-slate-100">
                       <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-                        <PiggyBank className="w-4 h-4 text-emerald-600" />
+                        <PiggyBank className="w-4 h-4 text-sky-600" />
                         <span>5. Savings Goals (Not Counted as Expenses)</span>
                       </h3>
                       <span className="text-xs text-slate-500">
@@ -849,7 +849,7 @@ export function MonthlySummaryModal({
                               <td className="py-2.5 px-3 text-right text-slate-600">
                                 {g.targetAmount ? formatMMK(g.targetAmount) : 'Open'}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-bold text-emerald-600">
+                              <td className="py-2.5 px-3 text-right font-bold text-sky-600">
                                 {formatMMK(g.totalSaved)}
                               </td>
                             </tr>
