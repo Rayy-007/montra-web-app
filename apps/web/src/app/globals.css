@@ -3,60 +3,57 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
-  --background-start-rgb: 244, 248, 252;
-  --background-end-rgb: 235, 243, 250;
+  --foreground-rgb: 8, 14, 73;
+  --background-rgb: 255, 255, 255;
+  --surface-subtle-rgb: 246, 247, 251;
+  --border-rgb: 231, 233, 242;
 }
 
 .dark {
-  --foreground-rgb: 248, 250, 252;
-  --background-start-rgb: 7, 13, 25;
-  --background-end-rgb: 2, 6, 23;
+  --foreground-rgb: 241, 245, 255;
+  --background-rgb: 5, 7, 20;
+  --surface-subtle-rgb: 10, 14, 36;
+  --border-rgb: 28, 34, 66;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  background-color: rgb(var(--background-rgb));
   min-height: 100vh;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Custom scrollbars */
+/* Subtle custom scrollbars matching v2 Deep Navy surfaces */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f6f7fb;
 }
 .dark ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #050714;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d5d9ea;
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #1c2242;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b5bce0;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #2b3564;
 }
 
 /* Page and Component Animations */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -67,7 +64,7 @@ body {
 @keyframes modalSlideUp {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(12px);
+    transform: scale(0.97) translateY(10px);
   }
   to {
     opacity: 1;
@@ -76,11 +73,11 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-modal-slide {
-  animation: modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes toastSlideIn {

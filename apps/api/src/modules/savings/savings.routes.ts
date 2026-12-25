@@ -93,7 +93,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         name: goal.name,
         targetAmount: target,
         icon: goal.icon || 'PiggyBank',
-        color: goal.color || '#10B981',
+        color: goal.color || '#080E49',
         totalSaved,
         monthContribution,
         progressPercent,
@@ -140,7 +140,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         id: a.id,
         goalId: a.goalId,
         goalName: a.goal.name,
-        goalColor: a.goal.color || '#10B981',
+        goalColor: a.goal.color || '#080E49',
         accountId: a.accountId,
         accountName: a.account.name,
         amount: Number(a.amount),
@@ -174,7 +174,7 @@ router.post('/goals', async (req: AuthRequest, res: Response) => {
         name: parsed.data.name.trim(),
         targetAmount: parsed.data.targetAmount ?? null,
         icon: parsed.data.icon || 'PiggyBank',
-        color: parsed.data.color || '#10B981',
+        color: parsed.data.color || '#080E49',
       },
     });
 

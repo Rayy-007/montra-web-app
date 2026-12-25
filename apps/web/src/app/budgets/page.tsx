@@ -32,21 +32,11 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { SetBudgetModal, BudgetCategoryItem } from '../../components/SetBudgetModal';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { CategoryBadge, CategoryIcon, CATEGORY_ICON_PRESETS } from '../../components/CategoryIcon';
-import { SegmentedBarcodeBar } from '../../components/SegmentedBarcodeBar';
+import { SegmentedDonutCard } from '../../components/SegmentedDonutCard';
+import { BRAND_PRESET_COLORS, normalizeLegacyColor } from '../../lib/colorPalette';
 import api from '../../lib/api';
 
-const PRESET_COLORS = [
-  '#0EA5E9', // Sky Blue
-  '#6366F1', // Indigo
-  '#EC4899', // Pink
-  '#F59E0B', // Amber
-  '#8B5CF6', // Purple
-  '#06B6D4', // Cyan
-  '#F43F5E', // Rose
-  '#0284C7', // Ocean Blue
-  '#EAB308', // Yellow
-  '#3B82F6', // Blue
-];
+const PRESET_COLORS = BRAND_PRESET_COLORS;
 
 type BudgetSortKey = 'plannedAmount' | 'actualExpense' | 'diff' | 'categoryName';
 type SortOrder = 'asc' | 'desc';
@@ -87,7 +77,7 @@ export default function BudgetsPage() {
   const [selectedExistingCategoryId, setSelectedExistingCategoryId] = useState('');
   const [customCategoryName, setCustomCategoryName] = useState('');
   const [customPlannedAmount, setCustomPlannedAmount] = useState('');
-  const [customColor, setCustomColor] = useState('#0EA5E9');
+  const [customColor, setCustomColor] = useState<string>('#080E49');
   const [customIcon, setCustomIcon] = useState('Tag');
   const [addLoading, setAddLoading] = useState(false);
 
@@ -269,132 +259,114 @@ export default function BudgetsPage() {
   const existingCategories = allCategories.filter((c) => c.type === 'EXPENSE');
   const totalPlanned = Number(budgetData.summary?.totalPlannedBudget || 0);
   const totalActual = Number(budgetData.summary?.totalActualExpense || 0);
+  const totalRemaining = Number(budgetData.summary?.totalRemainingDiff || 0);
   const rawOverallPct = totalPlanned > 0 ? Math.round((totalActual / totalPlanned) * 100) : 0;
-  const clampedOverallPct = Math.min(rawOverallPct, 100);
-  const ringRadius = 22;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference - (clampedOverallPct / 100) * ringCircumference;
-  const ringColor =
-    rawOverallPct > 100 ? '#fb7185' : rawOverallPct > 80 ? '#fbbf24' : '#ffffff';
+
+  const budgetDonutItems = (budgetData.categories || [])
+    .filter((cat: any) => !hiddenCategoryIds.includes(cat.categoryId) && Number(cat.plannedAmount) > 0)
+    .map((cat: any) => ({
+      id: cat.categoryId,
+      name: cat.categoryName,
+      value: Number(cat.plannedAmount),
+      color: normalizeLegacyColor(cat.color, '#080E49'),
+      countLabel: `${cat.percentageUsed}% used`,
+    }));
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Azure-to-Indigo Control Center Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-600 dark:from-sky-950 dark:via-slate-900 dark:to-indigo-950 p-4 sm:p-6 shadow-xl shadow-blue-600/15 dark:shadow-black/40 border border-sky-400/30 dark:border-indigo-800/50">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-white/15 dark:bg-indigo-400/10 blur-3xl"
-        />
+      {/* Minimal Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
+            Budget
+          </h1>
+          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <span>Spending limits for <strong className="text-[#080E49] dark:text-slate-200">{currentMonthName} {year}</strong></span>
+            <InfoTooltip content="Set a monthly spending limit for each category and see how much budget is left." />
+          </div>
+        </div>
 
-        <div className="relative z-10 space-y-5">
-          {/* Header & Single-Row Mobile Dock */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3.5 text-white">
-              {/* SVG Budget Health Ring */}
-              <div className="relative w-14 h-14 flex-shrink-0 flex items-center justify-center bg-white/15 dark:bg-slate-900/50 rounded-2xl border border-white/25 backdrop-blur-sm">
-                <svg className="w-12 h-12 -rotate-90" viewBox="0 0 56 56">
-                  <circle
-                    cx="28"
-                    cy="28"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.22)"
-                    strokeWidth="5"
-                  />
-                  <circle
-                    cx="28"
-                    cy="28"
-                    r={ringRadius}
-                    fill="none"
-                    stroke={ringColor}
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCircumference}
-                    strokeDashoffset={ringOffset}
-                    className="transition-all duration-500"
-                  />
-                </svg>
-                <span className="absolute text-[11px] font-black text-white tabular-nums">
-                  {rawOverallPct}%
-                </span>
-              </div>
+        <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          <button
+            onClick={() => {
+              loadBudgets(true);
+              refreshData();
+            }}
+            disabled={isRefreshing || loading}
+            title="Refresh budget allocations"
+            className="p-2.5 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 rounded-full transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+          >
+            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline text-xs font-semibold pr-1">
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </span>
+          </button>
+          <button
+            onClick={() => {
+              setMode('NEW');
+              setIsAddModalOpen(true);
+            }}
+            className="flex-1 sm:flex-initial py-2.5 px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-xs sm:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 flex-shrink-0" />
+            <span>Add Budget</span>
+          </button>
+        </div>
+      </div>
 
-              <div>
-                <div className="flex items-center space-x-2 text-sky-100 text-xs font-bold uppercase tracking-wider">
-                  <PieChartIcon className="w-4 h-4" />
-                  <span>Budget Planner</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-0.5">
-                  Budgets
-                </h1>
-                <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-sky-100/90 font-medium mt-0.5">
-                  <span className="font-semibold text-white">{currentMonthName} {year}</span>
-                  <InfoTooltip content="Set a monthly spending limit for each category and see how much budget is left." />
-                </div>
-              </div>
+      {/* 2-Column Top Summary: KPIs + Budget Allocation Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Planned</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] tabular-nums">
+                {rawOverallPct}% used
+              </span>
             </div>
-
-            <div className="flex items-center gap-2 self-stretch sm:self-auto">
-              <button
-                onClick={() => {
-                  loadBudgets(true);
-                  refreshData();
-                }}
-                disabled={isRefreshing || loading}
-                title="Refresh budget allocations"
-                className="p-2.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
-              >
-                <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline text-xs font-semibold">
-                  {isRefreshing ? 'Refreshing...' : 'Refresh'}
-                </span>
-              </button>
-              <button
-                onClick={() => {
-                  setMode('NEW');
-                  setIsAddModalOpen(true);
-                }}
-                className="flex-1 sm:flex-initial py-2.5 px-4 bg-white hover:bg-sky-50 text-blue-700 font-bold rounded-xl text-xs sm:text-sm shadow-lg shadow-blue-900/15 transition-all flex items-center justify-center space-x-1.5 whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4 flex-shrink-0" />
-                <span>Add Custom Budget</span>
-              </button>
+            <div className="text-2xl font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums">
+              {formatMMK(totalPlanned)}
             </div>
           </div>
 
-          {/* Summary KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
-              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Planned Budget</div>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1 tabular-nums">
-                {formatMMK(budgetData.summary.totalPlannedBudget)}
-              </div>
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Spent</div>
+            <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
+              {formatMMK(totalActual)}
             </div>
+          </div>
 
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
-              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Actual Spent</div>
-              <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
-                {formatMMK(budgetData.summary.totalActualExpense)}
-              </div>
-            </div>
-
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/80 dark:border-slate-800 shadow-lg shadow-blue-900/10 transition-colors">
-              <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Budget Left</div>
-              <div className={`text-xl sm:text-2xl font-black mt-1 tabular-nums ${
-                budgetData.summary.totalRemainingDiff >= 0 ? 'text-sky-700 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
-              }`}>
-                {formatMMK(budgetData.summary.totalRemainingDiff)}
-              </div>
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Left</div>
+            <div
+              className={`text-2xl font-black mt-1.5 tabular-nums ${
+                totalRemaining >= 0 ? 'text-[#0F766E] dark:text-teal-400' : 'text-[#BE123C] dark:text-rose-400'
+              }`}
+            >
+              {formatMMK(totalRemaining)}
             </div>
           </div>
         </div>
-      </section>
+
+        <div className="lg:col-span-7 flex">
+          <SegmentedDonutCard
+            title="Budget allocation"
+            subtitle={`Planned limits across ${budgetDonutItems.length} ${budgetDonutItems.length === 1 ? 'category' : 'categories'}`}
+            items={budgetDonutItems}
+            centerLabel="Planned total"
+            totalOverride={totalPlanned}
+            emptyText={`No budget limits set for ${currentMonthName} yet.`}
+            className="w-full"
+            heightClass="h-44 sm:h-52"
+          />
+        </div>
+      </div>
 
       {/* Simple Bank Top-Up & Savings Reminder */}
       {(insights?.coachMetrics?.totalReserveDraws || 0) > 0 || budgetData.summary.totalRemainingDiff < 0 ? (
-        <div className="bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start space-x-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
-            <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+            <ShieldAlert className="w-5 h-5 text-[#B45309] dark:text-amber-400 flex-shrink-0 mt-0.5" />
             <div>
               <div className="font-bold">Budget &amp; Extra Bank Money Check</div>
               <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-0.5">
@@ -409,18 +381,18 @@ export default function BudgetsPage() {
           </div>
           <button
             onClick={() => router.push('/savings')}
-            className="px-3 py-2 bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 rounded-xl text-xs font-bold flex items-center space-x-1.5 self-start sm:self-center flex-shrink-0 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
+            className="px-3.5 py-2 bg-white dark:bg-[#0B0F26] border border-amber-200 dark:border-amber-800 text-[#B45309] dark:text-amber-300 rounded-full text-xs font-bold flex items-center space-x-1.5 self-start sm:self-center flex-shrink-0 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
           >
-            <PiggyBank className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-            <span>Savings Goals</span>
+            <PiggyBank className="w-3.5 h-3.5" />
+            <span>Goals</span>
           </button>
         </div>
       ) : (
-        <div className="bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-indigo-800 dark:text-indigo-300">
+        <div className="bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
           <span>
-            <strong>Tip:</strong> Use this page only for spending limits. Track Laptop &amp; General Savings on{' '}
-            <button onClick={() => router.push('/savings')} className="underline font-bold hover:text-indigo-600">
-              Savings Goals
+            <strong className="text-[#080E49] dark:text-slate-100">Tip:</strong> Use this page only for spending limits. Track Laptop &amp; General Savings on{' '}
+            <button onClick={() => router.push('/savings')} className="underline font-bold text-[#080E49] dark:text-[#8D9AFA] hover:opacity-80">
+              Goals
             </button>{' '}
             so saving does not increase your Expenses.
           </span>
@@ -428,12 +400,12 @@ export default function BudgetsPage() {
       )}
 
       {/* Budget Matrix Table with Filter & Sort Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+      <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] overflow-hidden transition-colors">
         {/* Header Toolbar */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div className="p-4 sm:p-5 border-b border-[#E7E9F2] dark:border-[#1C2242] flex flex-col md:flex-row md:items-center justify-between gap-3.5">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Spending Limits by Category</h2>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+            <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">Spending limits by category</h2>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
               Showing {filteredAndSortedCategories.length} of {budgetData.categories.length} categories
             </p>
           </div>
@@ -447,7 +419,7 @@ export default function BudgetsPage() {
                 placeholder="Search category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all font-medium"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#080E49]/15 dark:focus:ring-[#5B6CF9]/35 focus:border-[#080E49] dark:focus:border-[#5B6CF9] text-[#080E49] dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all font-medium"
               />
               {searchTerm && (
                 <button
@@ -461,8 +433,8 @@ export default function BudgetsPage() {
 
             {/* Sort Dropdown */}
             <div className="relative flex-shrink-0">
-              <div className="flex items-center space-x-1.5 px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
-                <ArrowUpDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <div className="flex items-center space-x-1.5 px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                 <span className="text-slate-400 dark:text-slate-500 font-normal">Sort:</span>
                 <select
                   value={`${sortBy}-${sortOrder}`}
@@ -471,16 +443,16 @@ export default function BudgetsPage() {
                     setSortBy(field);
                     setSortOrder(order);
                   }}
-                  className="bg-transparent focus:outline-none cursor-pointer pr-1 text-slate-800 dark:text-slate-200 font-bold"
+                  className="bg-transparent focus:outline-none cursor-pointer pr-1 text-[#080E49] dark:text-slate-200 font-bold"
                 >
-                  <option value="plannedAmount-desc" className="dark:bg-slate-800">Budget: Highest first</option>
-                  <option value="plannedAmount-asc" className="dark:bg-slate-800">Budget: Lowest first</option>
-                  <option value="actualExpense-desc" className="dark:bg-slate-800">Spent: Highest first</option>
-                  <option value="actualExpense-asc" className="dark:bg-slate-800">Spent: Lowest first</option>
-                  <option value="diff-asc" className="dark:bg-slate-800">Remaining: Lowest / Exceeded</option>
-                  <option value="diff-desc" className="dark:bg-slate-800">Remaining: Highest left</option>
-                  <option value="categoryName-asc" className="dark:bg-slate-800">Category: A → Z</option>
-                  <option value="categoryName-desc" className="dark:bg-slate-800">Category: Z → A</option>
+                  <option value="plannedAmount-desc" className="dark:bg-[#0B0F26]">Budget: Highest first</option>
+                  <option value="plannedAmount-asc" className="dark:bg-[#0B0F26]">Budget: Lowest first</option>
+                  <option value="actualExpense-desc" className="dark:bg-[#0B0F26]">Spent: Highest first</option>
+                  <option value="actualExpense-asc" className="dark:bg-[#0B0F26]">Spent: Lowest first</option>
+                  <option value="diff-asc" className="dark:bg-[#0B0F26]">Remaining: Lowest / Exceeded</option>
+                  <option value="diff-desc" className="dark:bg-[#0B0F26]">Remaining: Highest left</option>
+                  <option value="categoryName-asc" className="dark:bg-[#0B0F26]">Category: A → Z</option>
+                  <option value="categoryName-desc" className="dark:bg-[#0B0F26]">Category: Z → A</option>
                 </select>
               </div>
             </div>
@@ -504,7 +476,7 @@ export default function BudgetsPage() {
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Try clearing your search query &quot;{searchTerm}&quot;</p>
             <button
               onClick={() => setSearchTerm('')}
-              className="mt-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="mt-3 text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:underline"
             >
               Clear search
             </button>
@@ -514,23 +486,23 @@ export default function BudgetsPage() {
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
+                <thead className="bg-[#F6F7FB] dark:bg-[#141936] text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-[#E7E9F2] dark:border-[#1C2242]">
                   <tr>
                     {/* Category Column Header */}
                     <th
                       onClick={() => handleToggleSort('categoryName')}
-                      className="px-6 py-3.5 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors select-none"
+                      className="px-6 py-3.5 cursor-pointer hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] transition-colors select-none"
                     >
                       <div className="flex items-center space-x-1.5">
                         <span>Category</span>
                         {sortBy === 'categoryName' ? (
                           sortOrder === 'asc' ? (
-                            <ArrowUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowUp className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           ) : (
-                            <ArrowDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowDown className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                          <ArrowUpDown className="w-3.5 h-3 text-slate-300 dark:text-slate-600" />
                         )}
                       </div>
                     </th>
@@ -538,18 +510,18 @@ export default function BudgetsPage() {
                     {/* Planned Amount Column Header */}
                     <th
                       onClick={() => handleToggleSort('plannedAmount')}
-                      className="px-6 py-3.5 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors select-none"
+                      className="px-6 py-3.5 cursor-pointer hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] transition-colors select-none"
                     >
                       <div className="flex items-center space-x-1.5">
                         <span>Planned Budget</span>
                         {sortBy === 'plannedAmount' ? (
                           sortOrder === 'asc' ? (
-                            <ArrowUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowUp className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           ) : (
-                            <ArrowDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowDown className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                          <ArrowUpDown className="w-3.5 h-3 text-slate-300 dark:text-slate-600" />
                         )}
                       </div>
                     </th>
@@ -557,18 +529,18 @@ export default function BudgetsPage() {
                     {/* Actual Expense Column Header */}
                     <th
                       onClick={() => handleToggleSort('actualExpense')}
-                      className="px-6 py-3.5 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors select-none"
+                      className="px-6 py-3.5 cursor-pointer hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] transition-colors select-none"
                     >
                       <div className="flex items-center space-x-1.5">
                         <span>Actual Expense</span>
                         {sortBy === 'actualExpense' ? (
                           sortOrder === 'asc' ? (
-                            <ArrowUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowUp className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           ) : (
-                            <ArrowDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowDown className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                          <ArrowUpDown className="w-3.5 h-3 text-slate-300 dark:text-slate-600" />
                         )}
                       </div>
                     </th>
@@ -576,18 +548,18 @@ export default function BudgetsPage() {
                     {/* Diff Column Header */}
                     <th
                       onClick={() => handleToggleSort('diff')}
-                      className="px-6 py-3.5 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors select-none"
+                      className="px-6 py-3.5 cursor-pointer hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] transition-colors select-none"
                     >
                       <div className="flex items-center space-x-1.5">
                         <span>Diff (Remaining)</span>
                         {sortBy === 'diff' ? (
                           sortOrder === 'asc' ? (
-                            <ArrowUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowUp className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           ) : (
-                            <ArrowDown className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                            <ArrowDown className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA]" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                          <ArrowUpDown className="w-3.5 h-3 text-slate-300 dark:text-slate-600" />
                         )}
                       </div>
                     </th>
@@ -596,13 +568,14 @@ export default function BudgetsPage() {
                     <th className="px-6 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[#E7E9F2] dark:divide-[#1C2242]">
                   {filteredAndSortedCategories.map((cat: any) => {
                     const isOverBudget = cat.actualExpense > cat.plannedAmount && cat.plannedAmount > 0;
+                    const barWidth = Math.min(Math.max(Number(cat.percentageUsed) || 0, 0), 100);
                     return (
                       <tr
                         key={cat.categoryId}
-                        className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors ${
+                        className={`hover:bg-[#F6F7FB]/70 dark:hover:bg-[#141936]/50 transition-colors ${
                           smashingCategoryId === cat.categoryId ? 'animate-item-smash bg-rose-50/70 dark:bg-rose-950/30' : ''
                         }`}
                       >
@@ -616,29 +589,29 @@ export default function BudgetsPage() {
                         </td>
 
                         {/* Planned Amount (Click to open modal) */}
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 tabular-nums">
                           <button
                             type="button"
                             onClick={() => setEditingCategory(cat)}
-                            className="font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-flex items-center space-x-1.5 group text-left"
+                            className="font-bold text-[#080E49] dark:text-slate-100 hover:text-[#3B49DF] dark:hover:text-[#8D9AFA] transition-colors inline-flex items-center space-x-1.5 group text-left"
                             title="Click to set or adjust budget limit"
                           >
                             <span>{formatMMK(cat.plannedAmount)}</span>
-                            <span className="p-1 rounded-md text-slate-300 dark:text-slate-600 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/60 transition-colors">
+                            <span className="p-1 rounded-md text-slate-300 dark:text-slate-600 group-hover:text-[#080E49] dark:group-hover:text-[#8D9AFA] group-hover:bg-[#F3F4FF] dark:group-hover:bg-[#141936] transition-colors">
                               <Edit2 className="w-3 h-3" />
                             </span>
                           </button>
                         </td>
 
                         {/* Total Actual Expense */}
-                        <td className="px-6 py-4 font-bold text-rose-600 dark:text-rose-400">
+                        <td className="px-6 py-4 font-bold text-[#BE123C] dark:text-rose-400 tabular-nums">
                           {formatMMK(cat.actualExpense)}
                         </td>
 
                         {/* Diff (Planned - Actual) */}
                         <td className="px-6 py-4">
-                          <span className={`text-xs font-bold px-2 py-1 rounded-lg ${
-                            cat.diff >= 0 ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                          <span className={`text-xs font-bold px-2 py-1 rounded-full tabular-nums ${
+                            cat.diff >= 0 ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300' : 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-400'
                           }`}>
                             {formatMMK(cat.diff)}
                           </span>
@@ -646,29 +619,28 @@ export default function BudgetsPage() {
 
                         {/* Progress Bar & Percentage */}
                         <td className="px-6 py-4 w-48">
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          <div className="space-y-1.5">
+                            <div className="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                               <span>{cat.percentageUsed}%</span>
                               {isOverBudget && (
-                                <span className="text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center space-x-0.5">
+                                <span className="text-[#BE123C] dark:text-rose-400 text-[10px] font-bold flex items-center space-x-0.5">
                                   <AlertTriangle className="w-3 h-3" />
                                   <span>Over</span>
                                 </span>
                               )}
                             </div>
-                            <SegmentedBarcodeBar
-                              percent={cat.percentageUsed}
-                              segments={24}
-                              heightClass="h-2"
-                              color={
-                                isOverBudget
-                                  ? '#f43f5e'
-                                  : cat.percentageUsed > 80
-                                  ? '#f59e0b'
-                                  : '#0ea5e9'
-                              }
-                              ariaLabel={`${cat.categoryName}: ${cat.percentageUsed}%`}
-                            />
+                            <div className="w-full h-2.5 bg-[#ECEEF6] dark:bg-[#1C2242] rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  isOverBudget
+                                    ? 'bg-[#BE123C]'
+                                    : cat.percentageUsed > 80
+                                    ? 'bg-[#B45309]'
+                                    : 'bg-[#080E49] dark:bg-[#3B49DF]'
+                                }`}
+                                style={{ width: `${barWidth}%` }}
+                              />
+                            </div>
                           </div>
                         </td>
 
@@ -677,7 +649,7 @@ export default function BudgetsPage() {
                           <div className="flex items-center justify-end space-x-1.5">
                             <button
                               onClick={() => setEditingCategory(cat)}
-                              className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 dark:hover:bg-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 rounded-lg transition-colors inline-flex items-center space-x-1"
+                              className="px-2.5 py-1 text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:text-white hover:bg-[#080E49] dark:hover:bg-[#3B49DF] bg-[#F3F4FF] dark:bg-[#141936] rounded-full transition-colors inline-flex items-center space-x-1"
                               title="Set or adjust budget limit"
                             >
                               <Edit2 className="w-3 h-3" />
@@ -687,7 +659,7 @@ export default function BudgetsPage() {
                               <button
                                 onClick={() => setCategoryToReset({ id: cat.categoryId, name: cat.categoryName })}
                                 title="Reset budget amount to 0"
-                                className="p-1.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition-colors"
+                                className="p-1.5 text-slate-400 hover:text-[#B45309] dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition-colors"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
                               </button>
@@ -695,7 +667,7 @@ export default function BudgetsPage() {
                             <button
                               onClick={() => setCategoryToRemove({ id: cat.categoryId, name: cat.categoryName })}
                               title="Remove budget category"
-                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-[#BE123C] dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -709,9 +681,10 @@ export default function BudgetsPage() {
             </div>
 
             {/* Mobile Card List View */}
-            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="md:hidden divide-y divide-[#E7E9F2] dark:divide-[#1C2242]">
               {filteredAndSortedCategories.map((cat: any) => {
                 const isOverBudget = cat.actualExpense > cat.plannedAmount && cat.plannedAmount > 0;
+                const barWidth = Math.min(Math.max(Number(cat.percentageUsed) || 0, 0), 100);
                 return (
                   <div
                     key={cat.categoryId}
@@ -726,21 +699,21 @@ export default function BudgetsPage() {
                         color={cat.color}
                         size="xs"
                       />
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                        cat.diff >= 0 ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                        cat.diff >= 0 ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300' : 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-400'
                       }`}>
                         {formatMMK(cat.diff)} left
                       </span>
                     </div>
 
                     {/* Numbers: Planned vs Actual */}
-                    <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-800/80 p-2.5 rounded-xl">
+                    <div className="grid grid-cols-2 gap-2 bg-[#F6F7FB] dark:bg-[#141936] p-2.5 rounded-xl tabular-nums">
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">Planned Budget</div>
                         <button
                           type="button"
                           onClick={() => setEditingCategory(cat)}
-                          className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center space-x-1 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors mt-0.5 text-left"
+                          className="text-xs font-bold text-[#080E49] dark:text-slate-100 flex items-center space-x-1 cursor-pointer hover:text-[#3B49DF] dark:hover:text-[#8D9AFA] transition-colors mt-0.5 text-left"
                         >
                           <span>{formatMMK(cat.plannedAmount)}</span>
                           <Edit2 className="w-3 h-3 text-slate-400" />
@@ -748,41 +721,40 @@ export default function BudgetsPage() {
                       </div>
                       <div>
                         <div className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">Actual Spent</div>
-                        <div className="text-xs font-bold text-rose-600 dark:text-rose-400 mt-0.5">{formatMMK(cat.actualExpense)}</div>
+                        <div className="text-xs font-bold text-[#BE123C] dark:text-rose-400 mt-0.5">{formatMMK(cat.actualExpense)}</div>
                       </div>
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                         <span>{cat.percentageUsed}% spent</span>
                         {isOverBudget && (
-                          <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center space-x-0.5">
+                          <span className="text-[#BE123C] dark:text-rose-400 font-bold flex items-center space-x-0.5">
                             <AlertTriangle className="w-3 h-3" />
                             <span>Exceeded Limit</span>
                           </span>
                         )}
                       </div>
-                      <SegmentedBarcodeBar
-                        percent={cat.percentageUsed}
-                        segments={28}
-                        heightClass="h-2"
-                        color={
-                          isOverBudget
-                            ? '#f43f5e'
-                            : cat.percentageUsed > 80
-                            ? '#f59e0b'
-                            : '#0ea5e9'
-                        }
-                        ariaLabel={`${cat.categoryName}: ${cat.percentageUsed}%`}
-                      />
+                      <div className="w-full h-2.5 bg-[#ECEEF6] dark:bg-[#1C2242] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isOverBudget
+                              ? 'bg-[#BE123C]'
+                              : cat.percentageUsed > 80
+                              ? 'bg-[#B45309]'
+                              : 'bg-[#080E49] dark:bg-[#3B49DF]'
+                          }`}
+                          style={{ width: `${barWidth}%` }}
+                        />
+                      </div>
                     </div>
 
                     {/* Quick Actions */}
                     <div className="flex items-center justify-end space-x-1.5 pt-1">
                       <button
                         onClick={() => setEditingCategory(cat)}
-                        className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 dark:hover:bg-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 rounded-lg transition-colors inline-flex items-center space-x-1"
+                        className="px-2.5 py-1 text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:text-white hover:bg-[#080E49] dark:hover:bg-[#3B49DF] bg-[#F3F4FF] dark:bg-[#141936] rounded-full transition-colors inline-flex items-center space-x-1"
                       >
                         <Edit2 className="w-3 h-3" />
                         <span>{cat.plannedAmount > 0 ? 'Adjust' : 'Set Limit'}</span>
@@ -828,19 +800,19 @@ export default function BudgetsPage() {
       {/* Add Custom Budget Modal */}
       {isAddModalOpen && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#050714]/65 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsAddModalOpen(false);
           }}
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-indigo-50/50 dark:bg-indigo-950/30">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E9F2] dark:border-[#1C2242] bg-[#F6F7FB] dark:bg-[#141936]">
               <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="w-8 h-8 rounded-xl bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-[#080E49] dark:text-[#8D9AFA]">
                   <PieChartIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Add Custom Budget</h3>
+                  <h3 className="text-base font-bold text-[#080E49] dark:text-slate-100">Add Custom Budget</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{currentMonthName} {year} Allocation</p>
                 </div>
               </div>
@@ -854,12 +826,12 @@ export default function BudgetsPage() {
 
             <form onSubmit={handleCreateCustomBudget} className="p-6 space-y-4">
               {/* Mode Toggle: New Category vs Existing Category */}
-              <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex rounded-xl bg-[#F6F7FB] dark:bg-[#141936] p-1 text-xs font-semibold text-slate-600 dark:text-slate-300 border border-[#E7E9F2] dark:border-[#1C2242]">
                 <button
                   type="button"
                   onClick={() => setMode('NEW')}
                   className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    mode === 'NEW' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'hover:text-slate-900 dark:hover:text-white'
+                    mode === 'NEW' ? 'bg-white dark:bg-[#0B0F26] text-[#080E49] dark:text-white shadow-sm' : 'hover:text-[#080E49] dark:hover:text-white'
                   }`}
                 >
                   Create New Category
@@ -868,7 +840,7 @@ export default function BudgetsPage() {
                   type="button"
                   onClick={() => setMode('EXISTING')}
                   className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    mode === 'EXISTING' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'hover:text-slate-900 dark:hover:text-white'
+                    mode === 'EXISTING' ? 'bg-white dark:bg-[#0B0F26] text-[#080E49] dark:text-white shadow-sm' : 'hover:text-[#080E49] dark:hover:text-white'
                   }`}
                 >
                   Choose Existing
@@ -887,7 +859,7 @@ export default function BudgetsPage() {
                       value={customCategoryName}
                       onChange={(e) => setCustomCategoryName(e.target.value)}
                       required
-                      className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     />
                   </div>
 
@@ -903,7 +875,7 @@ export default function BudgetsPage() {
                           type="button"
                           onClick={() => setCustomColor(col)}
                           className={`w-6 h-6 rounded-full transition-transform ${
-                            customColor === col ? 'scale-125 ring-2 ring-offset-2 ring-indigo-500' : 'hover:scale-110'
+                            customColor === col ? 'scale-125 ring-2 ring-offset-2 ring-[#080E49] dark:ring-white' : 'hover:scale-110'
                           }`}
                           style={{ backgroundColor: col }}
                         />
@@ -927,8 +899,8 @@ export default function BudgetsPage() {
                             title={preset.label}
                             className={`p-2 rounded-xl border flex flex-col items-center justify-center space-y-1 transition-all ${
                               selected
-                                ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 ring-1 ring-indigo-500/40'
-                                : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ? 'bg-[#F3F4FF] dark:bg-[#141936] border-[#080E49] dark:border-[#5B6CF9]'
+                                : 'bg-[#F6F7FB] dark:bg-[#141936]/50 border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#ECEEF6] dark:hover:bg-[#141936]'
                             }`}
                           >
                             <CategoryIcon icon={preset.id} color={selected ? customColor : undefined} className="w-4 h-4" />
@@ -950,11 +922,11 @@ export default function BudgetsPage() {
                     value={selectedExistingCategoryId}
                     onChange={(e) => setSelectedExistingCategoryId(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-slate-100"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100"
                   >
-                    <option value="" className="dark:bg-slate-800">-- Choose Category --</option>
+                    <option value="" className="dark:bg-[#0B0F26]">-- Choose Category --</option>
                     {existingCategories.map((c) => (
-                      <option key={c.id} value={c.id} className="dark:bg-slate-800">{c.name}</option>
+                      <option key={c.id} value={c.id} className="dark:bg-[#0B0F26]">{c.name}</option>
                     ))}
                   </select>
                 </div>
@@ -972,10 +944,10 @@ export default function BudgetsPage() {
                   onChange={(e) => setCustomPlannedAmount(e.target.value)}
                   required
                   min={1}
-                  className="w-full text-xl font-bold text-slate-900 dark:text-slate-100 px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none placeholder:text-slate-300 dark:placeholder:text-slate-600"
+                  className="w-full text-xl font-bold tabular-nums text-[#080E49] dark:text-slate-100 px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none placeholder:text-slate-300 dark:placeholder:text-slate-600"
                 />
                 {customPlannedAmount && Number(customPlannedAmount) > 0 && (
-                  <p className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1">
+                  <p className="text-xs text-[#080E49] dark:text-[#8D9AFA] font-semibold mt-1 tabular-nums">
                     {formatMMK(Number(customPlannedAmount))}
                   </p>
                 )}
@@ -986,14 +958,14 @@ export default function BudgetsPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-[#F6F7FB] dark:bg-[#141936] hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] rounded-full transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addLoading}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition-all disabled:opacity-50"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] rounded-full transition-colors disabled:opacity-50"
                 >
                   {addLoading ? 'Adding...' : 'Add Budget'}
                 </button>
@@ -1007,24 +979,24 @@ export default function BudgetsPage() {
       {/* Reset Budget Amount Confirmation Modal */}
       {categoryToReset && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#050714]/65 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isResettingItem) setCategoryToReset(null);
           }}
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
             <div className="p-6">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/50 flex items-center justify-center text-amber-500 dark:text-amber-400 mb-4 mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/50 flex items-center justify-center text-[#B45309] dark:text-amber-400 mb-4 mx-auto">
                 <RotateCcw className="w-6 h-6" />
               </div>
 
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">Reset Budget Amount</h3>
+                <h3 className="text-lg font-bold text-[#080E49] dark:text-slate-100 mb-1">Reset Budget Amount</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Reset planned budget for <span className="font-semibold text-slate-900 dark:text-slate-100">"{categoryToReset.name}"</span> to <span className="font-bold text-amber-600 dark:text-amber-400">0 MMK</span> for <span className="font-semibold text-indigo-600 dark:text-indigo-400">{currentMonthName} {year}</span>?
+                  Reset planned budget for <span className="font-semibold text-[#080E49] dark:text-slate-100">"{categoryToReset.name}"</span> to <span className="font-bold text-[#B45309] dark:text-amber-400">0 MMK</span> for <span className="font-semibold text-[#080E49] dark:text-[#8D9AFA]">{currentMonthName} {year}</span>?
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl p-2.5 text-left">
-                  💡 This resets only the budget target amount to 0 for {currentMonthName} {year}. The category and past expense history remain safely preserved.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl p-2.5 text-left">
+                  This resets only the budget target amount to 0 for {currentMonthName} {year}. The category and past expense history remain safely preserved.
                 </p>
               </div>
 
@@ -1033,7 +1005,7 @@ export default function BudgetsPage() {
                   type="button"
                   disabled={isResettingItem}
                   onClick={() => setCategoryToReset(null)}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors disabled:opacity-50"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-[#F6F7FB] dark:bg-[#141936] hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] rounded-full transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1041,7 +1013,7 @@ export default function BudgetsPage() {
                   type="button"
                   disabled={isResettingItem}
                   onClick={handleConfirmReset}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-md shadow-amber-600/20 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#B45309] hover:bg-[#92400E] rounded-full transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
                 >
                   {isResettingItem ? (
                     <span>Resetting...</span>
@@ -1062,33 +1034,33 @@ export default function BudgetsPage() {
       {/* Remove Budget Category Confirmation Modal */}
       {categoryToRemove && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#050714]/65 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isRemovingCategory) setCategoryToRemove(null);
           }}
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] w-full max-w-md max-h-[92vh] overflow-y-auto animate-modal-slide">
             <div className="p-6">
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/50 flex items-center justify-center text-rose-500 dark:text-rose-400 mb-4 mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/50 flex items-center justify-center text-[#BE123C] dark:text-rose-400 mb-4 mx-auto">
                 <Trash2 className="w-6 h-6" />
               </div>
 
               <div className="text-center mb-6">
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">Remove Budget Category</h3>
+                <h3 className="text-lg font-bold text-[#080E49] dark:text-slate-100 mb-1">Remove Budget Category</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Are you sure you want to remove <span className="font-semibold text-slate-900 dark:text-slate-100">"{categoryToRemove.name}"</span> from your budget?
+                  Are you sure you want to remove <span className="font-semibold text-[#080E49] dark:text-slate-100">"{categoryToRemove.name}"</span> from your budget?
                 </p>
-                <div className="mt-3 text-xs text-rose-600 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 rounded-xl p-3 text-left space-y-1">
-                  <div className="font-bold flex items-center space-x-1.5 text-rose-700 dark:text-rose-300">
+                <div className="mt-3 text-xs text-[#BE123C] dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 rounded-xl p-3 text-left space-y-1">
+                  <div className="font-bold flex items-center space-x-1.5 text-[#BE123C] dark:text-rose-300">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                     <span>Permanent Action</span>
                   </div>
-                  <p className="text-rose-600 dark:text-rose-400 leading-relaxed pl-5">
+                  <p className="text-[#BE123C] dark:text-rose-400 leading-relaxed pl-5">
                     This will remove the category and its budget limit. Past expense records linked to this category will remain preserved.
                   </p>
                 </div>
                 {removeError && (
-                  <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold mt-2.5 bg-rose-50 dark:bg-rose-950/40 p-2 rounded-lg">
+                  <p className="text-xs text-[#BE123C] dark:text-rose-400 font-semibold mt-2.5 bg-rose-50 dark:bg-rose-950/40 p-2 rounded-lg">
                     {removeError}
                   </p>
                 )}
@@ -1099,7 +1071,7 @@ export default function BudgetsPage() {
                   type="button"
                   disabled={isRemovingCategory}
                   onClick={() => setCategoryToRemove(null)}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors disabled:opacity-50"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-[#F6F7FB] dark:bg-[#141936] hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] rounded-full transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1107,7 +1079,7 @@ export default function BudgetsPage() {
                   type="button"
                   disabled={isRemovingCategory}
                   onClick={handleConfirmRemoveCategory}
-                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md shadow-rose-600/20 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                  className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#BE123C] hover:bg-[#9F1239] rounded-full transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
                 >
                   {isRemovingCategory ? (
                     <span>Removing...</span>

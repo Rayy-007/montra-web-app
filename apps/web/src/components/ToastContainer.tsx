@@ -25,23 +25,23 @@ const VARIANT_STYLES: Record<
   }
 > = {
   delete: {
-    wrap: 'bg-rose-50/95 dark:bg-rose-950/95 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-100',
-    iconWrap: 'bg-rose-100 dark:bg-rose-900/80 text-rose-600 dark:text-rose-300',
+    wrap: 'bg-white/95 dark:bg-[#0B0F26]/95 border-rose-200 dark:border-rose-800 text-[#080E49] dark:text-rose-100',
+    iconWrap: 'bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300',
     Icon: Trash2,
   },
   info: {
-    wrap: 'bg-slate-50/95 dark:bg-slate-900/95 border-sky-200 dark:border-sky-800 text-slate-900 dark:text-slate-100',
-    iconWrap: 'bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-300',
+    wrap: 'bg-white/95 dark:bg-[#0B0F26]/95 border-[#E7E9F2] dark:border-[#1C2242] text-[#080E49] dark:text-slate-100',
+    iconWrap: 'bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA]',
     Icon: Info,
   },
   error: {
-    wrap: 'bg-amber-50/95 dark:bg-amber-950/95 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100',
-    iconWrap: 'bg-amber-100 dark:bg-amber-900/80 text-amber-600 dark:text-amber-300',
+    wrap: 'bg-white/95 dark:bg-[#0B0F26]/95 border-amber-200 dark:border-amber-800 text-[#080E49] dark:text-amber-100',
+    iconWrap: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300',
     Icon: AlertCircle,
   },
   success: {
-    wrap: 'bg-sky-50/95 dark:bg-sky-950/95 border-sky-300 dark:border-sky-700 text-sky-950 dark:text-sky-100',
-    iconWrap: 'bg-sky-500/15 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300',
+    wrap: 'bg-white/95 dark:bg-[#0B0F26]/95 border-teal-200 dark:border-teal-800 text-[#080E49] dark:text-teal-100',
+    iconWrap: 'bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300',
     Icon: CheckCircle2,
   },
 };
