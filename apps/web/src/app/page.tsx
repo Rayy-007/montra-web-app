@@ -83,10 +83,8 @@ interface BudgetCategoryPreview {
 
 type TimelineMode = 'CUMULATIVE' | 'DAILY';
 
-function getGreetingForHour(hour: number): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function getGreetingForHour(_hour: number): string {
+  return 'Hello';
 }
 
 function formatCompactAxis(val: number): string {
