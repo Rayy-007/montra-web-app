@@ -349,7 +349,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Sticky Top Bar */}
-        <header className="sticky top-0 z-20 h-14 md:h-16 bg-[#F6F7FB]/90 md:bg-white/90 dark:bg-[#050714]/90 backdrop-blur-md border-b border-[#E7E9F2]/70 md:border-[#E7E9F2] dark:border-[#1C2242] transition-colors">
+        <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#F6F7FB]/90 md:bg-white/90 dark:bg-[#050714]/90 backdrop-blur-md border-b border-[#E7E9F2]/70 md:border-[#E7E9F2] dark:border-[#1C2242] transition-colors">
           <div className="max-w-[1360px] mx-auto h-full px-5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:gap-3">
             {/* Left: Mobile Logo / Desktop Route Context */}
             <div className="flex items-center order-1 min-w-0 flex-shrink-0">

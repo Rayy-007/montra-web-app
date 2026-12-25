@@ -402,7 +402,7 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-4 md:space-y-5 animate-fade-in">
       {/* 1. Sticky Top Bar on Mobile / Minimal Header on Desktop */}
-      <div className="sticky top-14 z-10 -mx-5 px-5 py-2.5 bg-[#F6F7FB]/95 dark:bg-[#050714]/95 backdrop-blur-md border-b border-[#E7E9F2]/60 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 flex items-center justify-between gap-3">
+      <div className="sticky top-14 z-20 -mx-5 px-5 py-2.5 bg-[#F6F7FB]/95 dark:bg-[#050714]/95 backdrop-blur-md border-b border-[#E7E9F2]/60 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center space-x-1.5">
             <h1 className="text-xl sm:text-2xl md:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
@@ -558,7 +558,7 @@ export default function ExpensesPage() {
           </div>
 
           {/* Donut Ring centered */}
-          <div className="relative h-44 w-44 mx-auto">
+          <div className="relative isolate h-44 w-44 mx-auto">
             <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
               <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
                 Total spent

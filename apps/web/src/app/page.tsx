@@ -1208,7 +1208,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Compact Donut Ring */}
-            <div className="relative h-32 w-32 ml-auto">
+            <div className="relative isolate h-32 w-32 ml-auto">
               <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
                 <span className="text-[9px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
                   {hasPlannedBudget ? 'Total' : 'Spent'}
