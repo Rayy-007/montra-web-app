@@ -230,6 +230,12 @@ export default function StatsPage() {
     loadStats(false);
   }, [loadStats]);
 
+  useEffect(() => {
+    const handleGlobalUpdate = () => loadStats(true);
+    window.addEventListener('montra:data-updated', handleGlobalUpdate);
+    return () => window.removeEventListener('montra:data-updated', handleGlobalUpdate);
+  }, [loadStats]);
+
   const handleStepMonth = (delta: -1 | 1) => {
     let nextM = month + delta;
     let nextY = year;
@@ -265,23 +271,100 @@ export default function StatsPage() {
   const currentMonthLabel = MONTHS.find((m) => m.value === month)?.label || 'Month';
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Minimal Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
-            Analytics
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {viewMode === 'MONTH'
-              ? `Monthly breakdown & money flow for ${currentMonthLabel} ${year}`
-              : `Full-year money flow & overview for ${statsYear}`}
-          </p>
+    <div className="space-y-4 md:space-y-6 animate-fade-in">
+      {/* 1. Sticky Top Bar on Mobile / Minimal Header on Desktop */}
+      <div className="sticky top-14 z-20 -mx-5 px-5 py-2.5 bg-[#F6F7FB]/95 dark:bg-[#050714]/95 backdrop-blur-md border-b border-[#E7E9F2]/60 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 space-y-2.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
+        {/* Top Row: Title + Mobile Actions */}
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-xl sm:text-2xl md:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
+              Analytics
+            </h1>
+            <p className="hidden md:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              {viewMode === 'MONTH'
+                ? `Monthly breakdown & money flow for ${currentMonthLabel} ${year}`
+                : `Full-year money flow & overview for ${statsYear}`}
+            </p>
+          </div>
+
+          {/* Mobile Refresh + Export PDF */}
+          <div className="flex md:hidden items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => loadStats(true)}
+              disabled={isRefreshing || loading}
+              aria-label="Refresh stats"
+              className="w-9 h-9 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] text-[#080E49] dark:text-slate-200 rounded-full flex items-center justify-center disabled:opacity-50"
+            >
+              <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+            {viewMode === 'MONTH' && (
+              <button
+                type="button"
+                onClick={() => setIsSummaryModalOpen(true)}
+                className="py-2 px-3 bg-[#080E49] dark:bg-[#3B49DF] text-white rounded-full text-xs font-semibold flex items-center space-x-1.5 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export PDF</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Clean Control Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented Switch: By Month vs By Year */}
+        {/* Mobile By Month / By Year toggle directly underneath (NO duplicate month stepper!) */}
+        <div className="flex md:hidden items-center justify-between gap-2">
+          <div className="inline-flex bg-white dark:bg-[#0B0F26] p-0.5 rounded-full border border-[#E7E9F2] dark:border-[#1C2242]">
+            <button
+              type="button"
+              onClick={() => setViewMode('MONTH')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'MONTH'
+                  ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              By Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('YEAR')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'YEAR'
+                  ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              By Year
+            </button>
+          </div>
+
+          {viewMode === 'YEAR' && (
+            <div className="inline-flex items-center bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] rounded-full p-0.5">
+              <button
+                type="button"
+                onClick={() => setStatsYear((y) => y - 1)}
+                className="p-1.5 rounded-full text-slate-500"
+                aria-label="Previous year"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="px-2 text-xs font-bold text-[#080E49] dark:text-slate-100 tabular-nums">
+                {statsYear}
+              </span>
+              <button
+                type="button"
+                onClick={() => setStatsYear((y) => y + 1)}
+                className="p-1.5 rounded-full text-slate-500"
+                aria-label="Next year"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Control Bar (Unchanged V1) */}
+        <div className="hidden md:flex flex-wrap items-center gap-2">
           <div className="inline-flex bg-[#F6F7FB] dark:bg-[#141936] p-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242]">
             <button
               type="button"
@@ -307,7 +390,6 @@ export default function StatsPage() {
             </button>
           </div>
 
-          {/* Period Stepper */}
           {viewMode === 'MONTH' ? (
             <div className="inline-flex items-center bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] rounded-full p-1">
               <button
@@ -358,7 +440,6 @@ export default function StatsPage() {
             </div>
           )}
 
-          {/* Refresh */}
           <button
             type="button"
             onClick={() => loadStats(true)}
@@ -413,28 +494,106 @@ function MonthlyStatsView({
   monthLabel: string;
 }) {
   const [dailyMode, setDailyMode] = useState<'SPEND' | 'FLOW'>('SPEND');
+  const [showAllCats, setShowAllCats] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<{
+    day: number;
+    expense: number;
+    income: number;
+  } | null>(null);
+
   const { summary, dailySeries, categoryBreakdown, walletUsage } = stats;
   const spentCategories = categoryBreakdown.filter((c) => c.amount > 0);
+  const visibleMobileCategories = showAllCats ? spentCategories : spentCategories.slice(0, 6);
+  const hiddenMobileCatCount = Math.max(0, spentCategories.length - 6);
+
   const budgetComparisonData = categoryBreakdown
     .filter((c) => c.plannedAmount > 0 || c.amount > 0)
-    .slice(0, 8)
+    .slice(0, 10)
     .map((c) => ({
-      name: c.categoryName.length > 9 ? `${c.categoryName.slice(0, 8)}…` : c.categoryName,
-      fullName: c.categoryName,
+      name: c.categoryName,
+      shortName: c.categoryName.length > 9 ? `${c.categoryName.slice(0, 8)}…` : c.categoryName,
       Planned: c.plannedAmount,
       Actual: c.amount,
     }));
 
+  const mobileBarChartMinWidth = Math.max(budgetComparisonData.length * 76, 320);
+
   return (
-    <div className="space-y-6">
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+    <div className="space-y-4 md:space-y-6">
+      {/* 2. MOBILE Single Total spent Summary Card (keeps every MMK figure on one line) */}
+      <div className="md:hidden bg-white dark:bg-[#0B0F26] rounded-3xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+        <div>
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span>Total spent</span>
+            <span className="tabular-nums">
+              Avg / day: <strong className="text-[#080E49] dark:text-slate-200">{formatMMK(summary.avgDailySpend)}</strong>
+            </span>
+          </div>
+          <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tracking-tight tabular-nums">
+            {formatMMK(summary.totalExpense)}
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#E7E9F2] dark:divide-[#1C2242] border-t border-[#E7E9F2] dark:border-[#1C2242]">
+          <div className="py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">Income</div>
+              <div className="text-[11px] text-slate-400">Savings rate: {summary.savingsRate}%</div>
+            </div>
+            <div className="text-sm font-black text-[#0F766E] dark:text-teal-400 whitespace-nowrap">
+              {formatMMK(summary.totalIncome)}
+            </div>
+          </div>
+
+          <div className="py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">Net leftover</div>
+              <div className="text-[11px] text-slate-400">
+                {summary.totalPlannedBudget > 0
+                  ? `Budget: ${formatMMK(summary.totalPlannedBudget)}`
+                  : `${summary.activeDaysCount} active spend days`}
+              </div>
+            </div>
+            <div
+              className={`text-sm font-black whitespace-nowrap ${
+                summary.net >= 0
+                  ? 'text-[#080E49] dark:text-white'
+                  : 'text-[#BE123C] dark:text-rose-400'
+              }`}
+            >
+              {formatMMK(summary.net)}
+            </div>
+          </div>
+
+          <div className="pt-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">
+                Saved this month
+              </div>
+              <div className="text-[11px] text-slate-400 flex items-center space-x-1">
+                <Flame className="w-3 h-3 text-[#B45309] dark:text-amber-400" />
+                <span>
+                  {summary.highestSpendDay
+                    ? `Peak Day ${summary.highestSpendDay.day}: ${formatMMK(summary.highestSpendDay.amount)}`
+                    : 'No spending spikes yet'}
+                </span>
+              </div>
+            </div>
+            <div className="text-sm font-black text-[#27348B] dark:text-[#8D9AFA] whitespace-nowrap">
+              {formatMMK(summary.totalSaved)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP KPI Summary Strip (Unchanged V1) */}
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Income</span>
             <TrendingUp className="w-4 h-4 text-[#0F766E] dark:text-teal-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
             {formatMMK(summary.totalIncome)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -442,12 +601,12 @@ function MonthlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Total spent</span>
             <TrendingDown className="w-4 h-4 text-[#BE123C] dark:text-rose-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
             {formatMMK(summary.totalExpense)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -455,13 +614,13 @@ function MonthlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Net leftover</span>
             <BarChart3 className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA]" />
           </div>
           <div
-            className={`text-lg sm:text-2xl font-black mt-1.5 tabular-nums ${
+            className={`text-2xl font-black mt-1.5 tabular-nums ${
               summary.net >= 0 ? 'text-[#080E49] dark:text-white' : 'text-[#BE123C] dark:text-rose-400'
             }`}
           >
@@ -474,12 +633,12 @@ function MonthlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Saved this month</span>
             <PiggyBank className="w-4 h-4 text-[#27348B] dark:text-[#8D9AFA]" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums">
             {formatMMK(summary.totalSaved)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center space-x-1 tabular-nums">
@@ -494,13 +653,17 @@ function MonthlyStatsView({
       </div>
 
       {/* Row 1: Category Donut + Daily Spending / Money Flow */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Donut Chart: Where Money Went */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+        {/* 3. Where your money went Card */}
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">Where your money went</h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500">Spending share by category</p>
+              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
+                Where your money went
+              </h2>
+              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
+                Spending share by category
+              </p>
             </div>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
               {spentCategories.length} categories
@@ -509,11 +672,9 @@ function MonthlyStatsView({
 
           {spentCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <div className="h-56 relative">
+              <div className="h-48 sm:h-56 relative isolate">
                 <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">
-                    Total
-                  </span>
+                  <span className="text-[10px] font-medium text-slate-400">Total</span>
                   <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
                     {formatCompactAxis(summary.totalExpense)}
                   </span>
@@ -533,15 +694,59 @@ function MonthlyStatsView({
                       stroke="none"
                     >
                       {spentCategories.map((entry) => (
-                        <Cell key={entry.categoryId} fill={normalizeLegacyColor(entry.color, '#080E49')} />
+                        <Cell
+                          key={entry.categoryId}
+                          fill={normalizeLegacyColor(entry.color, '#080E49')}
+                        />
                       ))}
                     </Pie>
-                    <Tooltip wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }} content={<ChartTooltipCard />} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
+                      content={<ChartTooltipCard />}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">
+              {/* Mobile expandable legend (+N more — no nested scroll trap!) */}
+              <div className="md:hidden space-y-2">
+                {visibleMobileCategories.map((cat) => {
+                  const catColor = normalizeLegacyColor(cat.color, '#080E49');
+                  return (
+                    <div key={cat.categoryId} className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-2 min-w-0">
+                        <span
+                          className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
+                          style={{ backgroundColor: `${catColor}1A` }}
+                        >
+                          <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                          {cat.categoryName}
+                        </span>
+                      </div>
+                      <div className="text-right ml-2 whitespace-nowrap tabular-nums">
+                        <span className="font-bold text-[#080E49] dark:text-slate-100 mr-1.5">
+                          {formatMMK(cat.amount)}
+                        </span>
+                        <span className="text-[10px] text-slate-400">{cat.percentage}%</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                {hiddenMobileCatCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCats((prev) => !prev)}
+                    className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-1 pt-0.5 hover:underline"
+                  >
+                    {showAllCats ? 'Show less' : `+${hiddenMobileCatCount} more`}
+                  </button>
+                )}
+              </div>
+
+              {/* Desktop scrollable legend (Unchanged V1) */}
+              <div className="hidden md:block space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">
                 {spentCategories.map((cat) => {
                   const catColor = normalizeLegacyColor(cat.color, '#080E49');
                   return (
@@ -558,7 +763,9 @@ function MonthlyStatsView({
                         </span>
                       </div>
                       <div className="text-right ml-2 whitespace-nowrap tabular-nums">
-                        <div className="font-bold text-[#080E49] dark:text-slate-100">{formatMMK(cat.amount)}</div>
+                        <div className="font-bold text-[#080E49] dark:text-slate-100">
+                          {formatMMK(cat.amount)}
+                        </div>
                         <div className="text-[10px] text-slate-400">{cat.percentage}%</div>
                       </div>
                     </div>
@@ -571,15 +778,17 @@ function MonthlyStatsView({
           )}
         </div>
 
-        {/* Daily Spending / Money Flow Bar Chart */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+        {/* 4. Daily spending rhythm Card */}
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
                 {dailyMode === 'FLOW' ? 'Money flow' : 'Daily spending rhythm'}
               </h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                {dailyMode === 'FLOW' ? `Daily income vs expense in ${monthLabel}` : `Day-by-day spending across ${monthLabel}`}
+              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
+                {dailyMode === 'FLOW'
+                  ? `Daily income vs expense in ${monthLabel}`
+                  : `Day-by-day spending across ${monthLabel}`}
               </p>
             </div>
             <div className="inline-flex bg-[#F6F7FB] dark:bg-[#141936] p-0.5 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-semibold">
@@ -587,7 +796,9 @@ function MonthlyStatsView({
                 type="button"
                 onClick={() => setDailyMode('SPEND')}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  dailyMode === 'SPEND' ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white' : 'text-slate-500 dark:text-slate-400'
+                  dailyMode === 'SPEND'
+                    ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Spend
@@ -596,7 +807,9 @@ function MonthlyStatsView({
                 type="button"
                 onClick={() => setDailyMode('FLOW')}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  dailyMode === 'FLOW' ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white' : 'text-slate-500 dark:text-slate-400'
+                  dailyMode === 'FLOW'
+                    ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Money flow
@@ -604,11 +817,56 @@ function MonthlyStatsView({
             </div>
           </div>
 
+          {/* Mobile Tap Readout Pill */}
+          {(selectedDay || summary.highestSpendDay) && (
+            <div className="md:hidden inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#F6F7FB] dark:bg-[#141936] text-[11px] font-bold text-[#080E49] dark:text-slate-200 tabular-nums">
+              {selectedDay ? (
+                <>
+                  <span>Day {selectedDay.day}:</span>
+                  <span className="text-[#BE123C] dark:text-rose-400">
+                    {formatMMK(selectedDay.expense)}
+                  </span>
+                  {dailyMode === 'FLOW' && selectedDay.income > 0 && (
+                    <span className="text-[#0F766E] dark:text-teal-400">
+                      • +{formatMMK(selectedDay.income)}
+                    </span>
+                  )}
+                </>
+              ) : summary.highestSpendDay ? (
+                <>
+                  <Flame className="w-3 h-3 text-[#B45309]" />
+                  <span>
+                    Peak Day {summary.highestSpendDay.day}:{' '}
+                    {formatMMK(summary.highestSpendDay.amount)}
+                  </span>
+                </>
+              ) : null}
+            </div>
+          )}
+
           {summary.totalExpense > 0 || summary.totalIncome > 0 ? (
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dailySeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
+                <BarChart
+                  data={dailySeries}
+                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  onClick={(state: any) => {
+                    const pt = state?.activePayload?.[0]?.payload;
+                    if (pt) {
+                      setSelectedDay({
+                        day: pt.day,
+                        expense: Number(pt.expense || 0),
+                        income: Number(pt.income || 0),
+                      });
+                    }
+                  }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#94a3b8"
+                    opacity={0.18}
+                  />
                   <XAxis
                     dataKey="label"
                     tick={{ fontSize: 10, fill: '#94a3b8' }}
@@ -632,9 +890,22 @@ function MonthlyStatsView({
                     />
                   )}
                   {dailyMode === 'FLOW' && (
-                    <Bar dataKey="income" name="Income" fill="#0F766E" radius={[5, 5, 0, 0]} maxBarSize={12} />
+                    <Bar
+                      dataKey="income"
+                      name="Income"
+                      fill="#0F766E"
+                      radius={[5, 5, 0, 0]}
+                      maxBarSize={12}
+                    />
                   )}
-                  <Bar dataKey="expense" name="Spent" fill="#BE123C" radius={[5, 5, 0, 0]} maxBarSize={dailyMode === 'FLOW' ? 12 : 14} />
+                  <Bar
+                    dataKey="expense"
+                    name="Spent"
+                    fill="#BE123C"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={dailyMode === 'FLOW' ? 12 : 14}
+                    className="cursor-pointer"
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -644,16 +915,20 @@ function MonthlyStatsView({
         </div>
       </div>
 
-      {/* Row 2: Budget vs Actual + Wallet Usage */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Budget Planned vs Actual Bar Chart */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+      {/* Row 2: Planned Budget vs Actual + Spending by Wallet */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+        {/* 5. Planned budget vs. actual Card (horizontally swipeable on mobile) */}
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">Planned budget vs. actual</h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500">Top categories compared against monthly limits</p>
+              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
+                Planned budget vs. actual
+              </h2>
+              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
+                Top categories compared against monthly limits
+              </p>
             </div>
-            <div className="flex items-center space-x-3 text-[11px] font-semibold">
+            <div className="flex items-center space-x-3 text-[11px] font-semibold flex-shrink-0">
               <span className="flex items-center space-x-1 text-slate-500">
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#C3CAFD]" />
                 <span>Planned</span>
@@ -666,43 +941,94 @@ function MonthlyStatsView({
           </div>
 
           {budgetComparisonData.length > 0 ? (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={budgetComparisonData} margin={{ top: 8, right: 8, left: -12, bottom: 18 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
-                  <XAxis
-                    dataKey="name"
-                    interval={0}
-                    angle={-20}
-                    textAnchor="end"
-                    height={44}
-                    tick={{ fontSize: 10, fill: '#94a3b8' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={formatCompactAxis}
-                    tick={{ fontSize: 10, fill: '#94a3b8' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip content={<ChartTooltipCard />} />
-                  <Bar dataKey="Planned" fill="#C3CAFD" radius={[5, 5, 0, 0]} maxBarSize={18} />
-                  <Bar dataKey="Actual" fill="#3B49DF" radius={[5, 5, 0, 0]} maxBarSize={18} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <>
+              {/* Mobile horizontally swipeable full-label chart */}
+              <div className="md:hidden overflow-x-auto no-scrollbar -mx-2 px-2">
+                <div className="h-60" style={{ minWidth: `${mobileBarChartMinWidth}px` }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={budgetComparisonData}
+                      margin={{ top: 8, right: 12, left: -12, bottom: 20 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#94a3b8"
+                        opacity={0.18}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        interval={0}
+                        height={38}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tickFormatter={formatCompactAxis}
+                        tick={{ fontSize: 10, fill: '#94a3b8' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip content={<ChartTooltipCard />} />
+                      <Bar dataKey="Planned" fill="#C3CAFD" radius={[5, 5, 0, 0]} maxBarSize={20} />
+                      <Bar dataKey="Actual" fill="#3B49DF" radius={[5, 5, 0, 0]} maxBarSize={20} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Desktop Chart (Unchanged V1) */}
+              <div className="hidden md:block h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={budgetComparisonData.slice(0, 8)}
+                    margin={{ top: 8, right: 8, left: -12, bottom: 18 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="#94a3b8"
+                      opacity={0.18}
+                    />
+                    <XAxis
+                      dataKey="shortName"
+                      interval={0}
+                      angle={-20}
+                      textAnchor="end"
+                      height={44}
+                      tick={{ fontSize: 10, fill: '#94a3b8' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tickFormatter={formatCompactAxis}
+                      tick={{ fontSize: 10, fill: '#94a3b8' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip content={<ChartTooltipCard />} />
+                    <Bar dataKey="Planned" fill="#C3CAFD" radius={[5, 5, 0, 0]} maxBarSize={18} />
+                    <Bar dataKey="Actual" fill="#3B49DF" radius={[5, 5, 0, 0]} maxBarSize={18} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>
           ) : (
             <EmptyChartState message="No budgets or category expenses set for this month yet." />
           )}
         </div>
 
-        {/* Wallet Spending Share & Bank Top-Ups */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+        {/* 6. Spending by wallet Card */}
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">Spending by wallet</h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500">Which accounts paid for this month</p>
+              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
+                Spending by wallet
+              </h2>
+              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
+                Which accounts paid for this month
+              </p>
             </div>
             <WalletIcon className="w-4 h-4 text-slate-400" />
           </div>
@@ -723,14 +1049,18 @@ function MonthlyStatsView({
                           size="sm"
                         />
                         <div>
-                          <div className="font-bold text-[#080E49] dark:text-slate-100">{w.name}</div>
+                          <div className="font-bold text-[#080E49] dark:text-slate-100">
+                            {w.name}
+                          </div>
                           <div className="text-[10px] text-slate-400 tabular-nums">
                             {w.txCount} {w.txCount === 1 ? 'expense' : 'expenses'}
                           </div>
                         </div>
                       </div>
                       <div className="text-right tabular-nums">
-                        <div className="font-bold text-[#080E49] dark:text-slate-100">{formatMMK(w.expenseTotal)}</div>
+                        <div className="font-bold text-[#080E49] dark:text-slate-100">
+                          {formatMMK(w.expenseTotal)}
+                        </div>
                         <div className="text-[10px] text-slate-400">{w.percentage}%</div>
                       </div>
                     </div>
@@ -745,12 +1075,12 @@ function MonthlyStatsView({
               })}
 
               {summary.totalReserveDraws > 0 && (
-                <div className="mt-3 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 flex items-center justify-between text-xs tabular-nums">
-                  <span className="flex items-center space-x-2 text-amber-800 dark:text-amber-300 font-semibold">
+                <div className="mt-3 p-3 rounded-2xl md:rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 flex items-center justify-between gap-2 text-xs tabular-nums">
+                  <span className="flex items-center space-x-2 text-amber-800 dark:text-amber-300 font-semibold min-w-0">
                     <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-                    <span>Extra Money Taken From Main Bank</span>
+                    <span className="truncate">Extra Money Taken From Main Bank</span>
                   </span>
-                  <span className="font-black text-[#B45309] dark:text-amber-300">
+                  <span className="font-black text-[#B45309] dark:text-amber-300 whitespace-nowrap">
                     {formatMMK(summary.totalReserveDraws)}
                   </span>
                 </div>
@@ -779,10 +1109,10 @@ function YearlyStatsView({
   const topCategories = categoryBreakdown.filter((c) => c.amount > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Annual KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>{summary.year} income</span>
             <TrendingUp className="w-4 h-4 text-[#0F766E] dark:text-teal-400" />
@@ -797,7 +1127,7 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>{summary.year} expense</span>
             <TrendingDown className="w-4 h-4 text-[#BE123C] dark:text-rose-400" />
@@ -810,7 +1140,7 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Yearly leftover</span>
             <BarChart3 className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA]" />
@@ -827,7 +1157,7 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Total saved</span>
             <PiggyBank className="w-4 h-4 text-[#27348B] dark:text-[#8D9AFA]" />
@@ -844,7 +1174,7 @@ function YearlyStatsView({
       </div>
 
       {/* Hero Chart: Money Flow (Jan..Dec) */}
-      <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+      <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
@@ -888,9 +1218,8 @@ function YearlyStatsView({
       </div>
 
       {/* Row 2: Net Cashflow & Savings Trend + Annual Category Donut */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Net Leftover & Savings Area Chart */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
           <div>
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
               Monthly leftover &amp; savings trend
@@ -925,8 +1254,7 @@ function YearlyStatsView({
           </div>
         </div>
 
-        {/* Annual Category Donut */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
@@ -938,11 +1266,9 @@ function YearlyStatsView({
 
           {topCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <div className="h-56 relative">
+              <div className="h-56 relative isolate">
                 <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">
-                    {summary.year}
-                  </span>
+                  <span className="text-[10px] font-medium text-slate-400">{summary.year}</span>
                   <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
                     {formatCompactAxis(summary.totalExpense)}
                   </span>
@@ -1002,7 +1328,7 @@ function YearlyStatsView({
       </div>
 
       {/* Month-by-Month Ledger Summary Table */}
-      <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] overflow-hidden">
+      <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">

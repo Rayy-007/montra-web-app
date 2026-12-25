@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutGrid,
+  Home,
   TrendingUp,
   Receipt,
   PieChart,
   Target,
   Wallet,
   BarChart3,
+  Plus,
   MoreHorizontal,
   LogOut,
   ChevronDown,
@@ -21,6 +23,7 @@ import {
   Sun,
   Moon,
   Download,
+  ArrowLeftRight,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +33,9 @@ import { useToast } from '../context/ToastContext';
 import { MONTHS } from '../lib/utils';
 import { Logo } from './Logo';
 import { MonthlySummaryModal } from './MonthlySummaryModal';
+import { AddExpenseModal } from './AddExpenseModal';
+import { AddIncomeModal } from './AddIncomeModal';
+import { TransferModal } from './TransferModal';
 
 interface NavItem {
   label: string;
@@ -47,33 +53,41 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Analytics', href: '/stats', icon: BarChart3 },
 ];
 
-const MOBILE_PRIMARY_ITEMS: NavItem[] = [
-  { label: 'Dashboard', href: '/', icon: LayoutGrid },
-  { label: 'Income', href: '/incomes', icon: TrendingUp },
+const MOBILE_LEFT_TABS: NavItem[] = [
+  { label: 'Home', href: '/', icon: Home },
   { label: 'Expense', href: '/expenses', icon: Receipt },
-  { label: 'Budget', href: '/budgets', icon: PieChart },
-  { label: 'Analytics', href: '/stats', icon: BarChart3 },
 ];
 
+const MOBILE_RIGHT_TAB: NavItem = { label: 'Wallet', href: '/wallets', icon: Wallet };
+
 const MOBILE_MORE_ITEMS = [
+  { label: 'Budget', href: '/budgets', icon: PieChart, desc: 'Monthly spending limits' },
+  { label: 'Income', href: '/incomes', icon: TrendingUp, desc: 'Expected & received cash' },
   { label: 'Goals', href: '/savings', icon: Target, desc: 'Savings & targets' },
-  { label: 'Wallet', href: '/wallets', icon: Wallet, desc: 'Accounts & transfers' },
+  { label: 'Analytics', href: '/stats', icon: BarChart3, desc: 'Charts & insights' },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { month, year, setMonth, setYear } = useFinance();
+  const { month, year, setMonth, setYear, refreshData, invalidateCache } = useFinance();
   const { resolvedTheme, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
   const [collapsed, setCollapsed] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState<number>(year);
+
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
 
   const pickerRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
 
   const realDate = new Date();
@@ -110,18 +124,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
         setIsPickerOpen(false);
       }
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setIsProfileOpen(false);
+      }
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
         setIsMoreOpen(false);
       }
     };
-    if (isPickerOpen || isMoreOpen) {
+    if (isPickerOpen || isProfileOpen || isMoreOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isPickerOpen, isMoreOpen]);
+  }, [isPickerOpen, isProfileOpen, isMoreOpen]);
 
   useEffect(() => {
+    setIsProfileOpen(false);
     setIsMoreOpen(false);
+    setIsQuickAddOpen(false);
   }, [pathname]);
 
   if (pathname === '/login' || pathname === '/register') {
@@ -172,15 +191,87 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     }
   };
 
+  const handleQuickAddSuccess = () => {
+    invalidateCache();
+    refreshData();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('montra:data-updated'));
+    }
+  };
+
   const currentMonthLabel = MONTHS.find((m) => m.value === month)?.label || 'Month';
   const yearOptions = Array.from({ length: 36 }, (_, i) => 2020 + i);
-  const isMoreActive = MOBILE_MORE_ITEMS.some((item) => item.href === pathname);
   const activeNav = NAV_ITEMS.find((item) => item.href === pathname);
+  const isMoreActive = MOBILE_MORE_ITEMS.some((item) => item.href === pathname);
   const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'M';
   const isDark = resolvedTheme === 'dark';
 
+  const renderMobileTab = (item: NavItem) => {
+    const Icon = item.icon;
+    const isActive = pathname === item.href;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => {
+          setIsQuickAddOpen(false);
+          setIsMoreOpen(false);
+        }}
+        className={`flex flex-col items-center justify-center py-2 px-1 transition-colors duration-150 ${
+          isActive
+            ? 'text-[#080E49] dark:text-[#8D9AFA] font-bold'
+            : 'text-slate-400 dark:text-slate-500 hover:text-[#080E49] dark:hover:text-slate-200 font-medium'
+        }`}
+      >
+        <Icon className="w-[21px] h-[21px]" />
+        <span className="text-[11px] mt-1 tracking-tight leading-none whitespace-nowrap">
+          {item.label}
+        </span>
+      </Link>
+    );
+  };
+
+  const radialActions = [
+    {
+      id: 'expense',
+      label: 'Add Expense',
+      icon: Receipt,
+      iconClass: 'text-[#BE123C] dark:text-rose-400',
+      openTransform: 'translate(-92px, -68px) scale(1)',
+      delay: isQuickAddOpen ? '0ms' : '0ms',
+      onClick: () => {
+        setIsQuickAddOpen(false);
+        setIsExpenseModalOpen(true);
+      },
+    },
+    {
+      id: 'move',
+      label: 'Move',
+      icon: ArrowLeftRight,
+      iconClass: 'text-[#080E49] dark:text-[#8D9AFA]',
+      openTransform: 'translate(0px, -124px) scale(1)',
+      delay: isQuickAddOpen ? '45ms' : '0ms',
+      onClick: () => {
+        setIsQuickAddOpen(false);
+        setIsTransferModalOpen(true);
+      },
+    },
+    {
+      id: 'income',
+      label: 'Add Income',
+      icon: TrendingUp,
+      iconClass: 'text-[#0F766E] dark:text-teal-400',
+      openTransform: 'translate(92px, -68px) scale(1)',
+      delay: isQuickAddOpen ? '90ms' : '0ms',
+      onClick: () => {
+        setIsQuickAddOpen(false);
+        setIsIncomeModalOpen(true);
+      },
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex bg-white dark:bg-[#050714] text-[#080E49] dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen flex bg-[#F6F7FB] md:bg-white dark:bg-[#050714] text-[#080E49] dark:text-slate-100 transition-colors duration-200">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         aria-label="Primary Sidebar Navigation"
@@ -257,13 +348,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Compact Sticky Top Utility Bar */}
-        <header className="sticky top-0 z-20 h-14 sm:h-16 bg-white/90 dark:bg-[#050714]/90 backdrop-blur-md border-b border-[#E7E9F2] dark:border-[#1C2242] transition-colors">
-          <div className="max-w-[1360px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        {/* Compact Sticky Top Bar */}
+        <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#F6F7FB]/90 md:bg-white/90 dark:bg-[#050714]/90 backdrop-blur-md border-b border-[#E7E9F2]/70 md:border-[#E7E9F2] dark:border-[#1C2242] transition-colors">
+          <div className="max-w-[1360px] mx-auto h-full px-5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:gap-3">
             {/* Left: Mobile Logo / Desktop Route Context */}
-            <div className="flex items-center space-x-2 min-w-0">
+            <div className="flex items-center order-1 min-w-0 flex-shrink-0">
               <div className="md:hidden">
-                <Logo size={30} withText textClassName="text-base" href="/" />
+                <Logo size={32} href="/" />
               </div>
               <div className="hidden md:flex items-center space-x-2 text-xs font-semibold text-slate-400 dark:text-slate-500">
                 <span>Montra</span>
@@ -274,144 +365,146 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
             </div>
 
-            {/* Right: Month/Year Navigator + Mobile Theme/Logout + User Chip */}
-            <div className="flex items-center space-x-1.5 sm:space-x-2.5 flex-shrink-0">
-              {/* Interactive Month & Year Navigator */}
-              <div className="relative" ref={pickerRef}>
-                <div className="flex items-center bg-[#F6F7FB] dark:bg-[#0B0F26] p-0.5 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-slate-200 transition-colors">
-                  <button
-                    type="button"
-                    onClick={handlePrevMonth}
-                    title="Previous Month"
-                    className="p-1.5 hover:bg-white dark:hover:bg-[#141936] rounded-full text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
+            {/* Middle on Mobile / Right Group on Desktop: Month & Year Navigator */}
+            <div className="relative order-2 md:ml-auto flex-shrink-0" ref={pickerRef}>
+              <div className="flex items-center bg-white md:bg-[#F6F7FB] dark:bg-[#0B0F26] p-0.5 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-slate-200 transition-colors">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  title="Previous Month"
+                  aria-label="Previous month"
+                  className="p-1.5 hover:bg-[#F6F7FB] md:hover:bg-white dark:hover:bg-[#141936] rounded-full text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsPickerOpen(!isPickerOpen)}
-                    title="Click to change active budgeting month & year"
-                    className="flex items-center space-x-1.5 px-2 sm:px-3 py-1 hover:bg-white dark:hover:bg-[#141936] rounded-full transition-colors font-semibold text-[#080E49] dark:text-slate-100"
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
-                    <span className="text-[11px] sm:text-xs whitespace-nowrap">
-                      <span className="inline sm:hidden">
-                        {currentMonthLabel.slice(0, 3)} &apos;{String(year).slice(2)}
-                      </span>
-                      <span className="hidden sm:inline">
-                        {currentMonthLabel} {year}
-                      </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPickerOpen(!isPickerOpen)}
+                  title="Click to change active budgeting month & year"
+                  className="flex items-center space-x-1.5 px-2 sm:px-3 py-1 hover:bg-[#F6F7FB] md:hover:bg-white dark:hover:bg-[#141936] rounded-full transition-colors font-semibold text-[#080E49] dark:text-slate-100 whitespace-nowrap"
+                >
+                  <Calendar className="hidden sm:inline-block w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
+                  <span className="text-xs whitespace-nowrap">
+                    <span className="inline sm:hidden">
+                      {currentMonthLabel.slice(0, 3)} {year}
                     </span>
-                    <ChevronDown
-                      className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${
-                        isPickerOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
+                    <span className="hidden sm:inline">
+                      {currentMonthLabel} {year}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`hidden sm:inline-block w-3 h-3 text-slate-400 transition-transform duration-200 ${
+                      isPickerOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={handleNextMonth}
-                    title="Next Month"
-                    className="p-1.5 hover:bg-white dark:hover:bg-[#141936] rounded-full text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Month & Year Picker Popover */}
-                {isPickerOpen && (
-                  <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-xs sm:w-80 bg-white dark:bg-[#0B0F26] rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 z-50 animate-modal-slide">
-                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E7E9F2] dark:border-[#1C2242]">
-                      <div className="flex items-center space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => setPickerYear(pickerYear - 1)}
-                          title="Previous Year"
-                          className="p-1 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-
-                        <select
-                          value={pickerYear}
-                          onChange={(e) => setPickerYear(Number(e.target.value))}
-                          className="font-bold text-[#080E49] dark:text-slate-100 text-sm bg-transparent cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-[#F6F7FB] dark:hover:bg-[#141936] focus:outline-none"
-                        >
-                          {yearOptions.map((y) => (
-                            <option key={y} value={y} className="dark:bg-[#0B0F26]">
-                              {y}
-                            </option>
-                          ))}
-                        </select>
-
-                        <button
-                          type="button"
-                          onClick={() => setPickerYear(pickerYear + 1)}
-                          title="Next Year"
-                          className="p-1 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleGoToCurrentMonth}
-                        className="text-[11px] font-bold text-[#080E49] dark:text-[#8D9AFA] bg-[#F3F4FF] dark:bg-[#141936] hover:bg-[#E6E9FE] dark:hover:bg-[#1C2242] px-2.5 py-1 rounded-full transition-colors flex items-center space-x-1"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>This month</span>
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2">
-                      {MONTHS.map((m) => {
-                        const isSelected = month === m.value && year === pickerYear;
-                        const isRealCurrent =
-                          realCurrentMonth === m.value && realCurrentYear === pickerYear;
-                        return (
-                          <button
-                            key={m.value}
-                            type="button"
-                            onClick={() => handleSelectMonth(m.value)}
-                            className={`py-2 px-2.5 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
-                              isSelected
-                                ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white font-bold shadow-sm'
-                                : 'text-slate-700 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936]'
-                            }`}
-                          >
-                            <span>{m.label.slice(0, 3)}</span>
-                            {isRealCurrent && !isSelected && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#3B49DF] dark:bg-[#8D9AFA] mt-0.5" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-3 pt-2.5 border-t border-[#E7E9F2] dark:border-[#1C2242] space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsPickerOpen(false);
-                          setIsSummaryModalOpen(true);
-                        }}
-                        className="w-full py-2 px-3 bg-[#F3F4FF] dark:bg-[#141936] hover:bg-[#E6E9FE] dark:hover:bg-[#1C2242] text-[#080E49] dark:text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center space-x-1.5 transition-colors border border-[#E7E9F2] dark:border-[#1C2242]"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Download {currentMonthLabel} {year} PDF</span>
-                      </button>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500 text-center">
-                        Active period controls all ledgers &amp; budgets
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  title="Next Month"
+                  aria-label="Next month"
+                  className="p-1.5 hover:bg-[#F6F7FB] md:hover:bg-white dark:hover:bg-[#141936] rounded-full text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
 
-              {/* Theme Switcher — pill on desktop beside profile, icon button on mobile */}
+              {/* Month & Year Picker Popover (centered under pill on mobile, right-anchored on desktop) */}
+              {isPickerOpen && (
+                <div className="fixed left-5 right-5 top-[3.75rem] mx-auto max-w-xs md:absolute md:inset-x-auto md:top-auto md:right-0 md:mt-2 md:w-80 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 z-50 animate-modal-slide">
+                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E7E9F2] dark:border-[#1C2242]">
+                    <div className="flex items-center space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => setPickerYear(pickerYear - 1)}
+                        title="Previous Year"
+                        className="p-1 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      <select
+                        value={pickerYear}
+                        onChange={(e) => setPickerYear(Number(e.target.value))}
+                        className="font-bold text-[#080E49] dark:text-slate-100 text-sm bg-transparent cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-[#F6F7FB] dark:hover:bg-[#141936] focus:outline-none"
+                      >
+                        {yearOptions.map((y) => (
+                          <option key={y} value={y} className="dark:bg-[#0B0F26]">
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => setPickerYear(pickerYear + 1)}
+                        title="Next Year"
+                        className="p-1 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGoToCurrentMonth}
+                      className="text-[11px] font-bold text-[#080E49] dark:text-[#8D9AFA] bg-[#F3F4FF] dark:bg-[#141936] hover:bg-[#E6E9FE] dark:hover:bg-[#1C2242] px-2.5 py-1 rounded-full transition-colors flex items-center space-x-1"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>This month</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {MONTHS.map((m) => {
+                      const isSelected = month === m.value && year === pickerYear;
+                      const isRealCurrent =
+                        realCurrentMonth === m.value && realCurrentYear === pickerYear;
+                      return (
+                        <button
+                          key={m.value}
+                          type="button"
+                          onClick={() => handleSelectMonth(m.value)}
+                          className={`py-2 px-2.5 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+                            isSelected
+                              ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white font-bold shadow-sm'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936]'
+                          }`}
+                        >
+                          <span>{m.label.slice(0, 3)}</span>
+                          {isRealCurrent && !isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#3B49DF] dark:bg-[#8D9AFA] mt-0.5" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-[#E7E9F2] dark:border-[#1C2242] space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPickerOpen(false);
+                        setIsSummaryModalOpen(true);
+                      }}
+                      className="w-full py-2 px-3 bg-[#F3F4FF] dark:bg-[#141936] hover:bg-[#E6E9FE] dark:hover:bg-[#1C2242] text-[#080E49] dark:text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center space-x-1.5 transition-colors border border-[#E7E9F2] dark:border-[#1C2242]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download {currentMonthLabel} {year} PDF</span>
+                    </button>
+                    <div className="text-[11px] text-slate-400 dark:text-slate-500 text-center">
+                      Active period controls all ledgers &amp; budgets
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Right Controls: Theme Toggle + Profile Avatar (Dropdown on Mobile, Pill on Desktop) */}
+            <div className="order-3 flex items-center space-x-1.5 md:space-x-2.5 flex-shrink-0">
+              {/* Theme Switcher — pill on desktop beside profile */}
               <div className="hidden md:flex items-center p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242]">
                 <button
                   type="button"
@@ -441,25 +534,72 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 </button>
               </div>
 
+              {/* Theme Toggle — circular icon button on mobile */}
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="md:hidden p-2 rounded-full text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] transition-colors"
+                className="md:hidden w-8 h-8 rounded-full bg-white dark:bg-[#0B0F26] text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center transition-colors"
               >
-                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
               </button>
 
               {user && (
                 <>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    title="Log out"
-                    className="md:hidden p-2 rounded-full text-slate-400 hover:text-[#BE123C] hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
+                  {/* Mobile Profile Avatar with Dropdown */}
+                  <div className="relative md:hidden" ref={profileRef}>
+                    <button
+                      type="button"
+                      onClick={() => setIsProfileOpen((prev) => !prev)}
+                      aria-label="Open profile menu"
+                      aria-expanded={isProfileOpen}
+                      className="w-8 h-8 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-xs font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#050714] shadow-sm active:scale-95 transition-transform"
+                    >
+                      {userInitial}
+                    </button>
+
+                    {isProfileOpen && (
+                      <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-[#0B0F26] rounded-3xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-2 z-50 animate-modal-slide">
+                        <div className="flex items-center space-x-2.5 px-3 py-2.5 border-b border-[#E7E9F2] dark:border-[#1C2242] mb-1.5">
+                          <div className="w-8 h-8 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+                            {userInitial}
+                          </div>
+                          <div className="min-w-0 leading-tight">
+                            <div className="text-xs font-bold text-[#080E49] dark:text-slate-100 truncate">
+                              {user.name}
+                            </div>
+                            <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                              {user.currency}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            setIsSummaryModalOpen(true);
+                          }}
+                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-1"
+                        >
+                          <Download className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                          <span>Download Summary</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            logout();
+                          }}
+                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Log out</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   {/* User Profile Pill (Desktop) */}
                   <div className="hidden md:flex items-center space-x-2.5 pl-2 pr-3.5 py-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26]">
@@ -481,112 +621,207 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 md:pb-8">
+        {/* Page Content (extra horizontal inset & bottom clearance on mobile for notched nav) */}
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-8">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <div ref={moreRef} className="md:hidden">
-        {isMoreOpen && (
-          <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 z-50 w-56 bg-white/95 dark:bg-[#0B0F26]/95 backdrop-blur-xl rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] shadow-2xl p-2 space-y-1 animate-modal-slide">
-            <div className="flex items-center justify-between px-2.5 py-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                More
-              </span>
+      {/* Mobile Fixed Notched Bottom Navigation Bar + Animated Radial Quick-Add */}
+      <div className="md:hidden">
+        {/* Radial Backdrop (kept mounted for smooth fade-in / fade-out animation) */}
+        <div
+          onClick={() => setIsQuickAddOpen(false)}
+          aria-hidden={!isQuickAddOpen}
+          className={`fixed inset-0 z-40 bg-[#080E49]/45 dark:bg-black/65 backdrop-blur-[2px] transition-opacity duration-250 ${
+            isQuickAddOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+        />
+
+        {/* Animated Circular Arc Quick-Add Buttons (origin = exact center of + button) */}
+        <div
+          aria-hidden={!isQuickAddOpen}
+          className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 w-0 h-0 ${
+            isQuickAddOpen ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          {radialActions.map((action) => {
+            const Icon = action.icon;
+            return (
               <button
+                key={action.id}
                 type="button"
-                onClick={() => setIsMoreOpen(false)}
-                className="p-0.5 text-slate-400 hover:text-[#080E49] dark:hover:text-white rounded"
-                aria-label="Close more menu"
+                tabIndex={isQuickAddOpen ? 0 : -1}
+                onClick={action.onClick}
+                style={{
+                  transform: isQuickAddOpen
+                    ? `translate(-50%, -50%) ${action.openTransform}`
+                    : 'translate(-50%, -50%) translate(0px, 0px) scale(0.25)',
+                  opacity: isQuickAddOpen ? 1 : 0,
+                  transitionDelay: action.delay,
+                  transitionTimingFunction: isQuickAddOpen
+                    ? 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    : 'cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
+                className="absolute top-0 left-0 flex flex-col items-center transition-[transform,opacity] duration-300 group focus:outline-none"
               >
-                <X className="w-3.5 h-3.5" />
+                <span className="w-[58px] h-[58px] rounded-full bg-white dark:bg-[#141936] border border-white/80 dark:border-[#2B3564] shadow-[0_12px_28px_rgba(8,14,73,0.22)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.55)] flex items-center justify-center group-active:scale-95 transition-transform">
+                  <Icon className={`w-6 h-6 ${action.iconClass}`} />
+                </span>
+                <span className="mt-2 text-[11px] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)] whitespace-nowrap tracking-tight">
+                  {action.label}
+                </span>
               </button>
-            </div>
-            {MOBILE_MORE_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
+            );
+          })}
+        </div>
+
+        {/* More Popover Menu (Budget, Income, Goals, Analytics) */}
+        <div ref={moreRef}>
+          {isMoreOpen && (
+            <div className="fixed bottom-[calc(5.1rem+env(safe-area-inset-bottom))] right-4 z-50 w-60 bg-white/95 dark:bg-[#0B0F26]/95 backdrop-blur-xl rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] shadow-2xl p-2 space-y-1 animate-modal-slide">
+              <div className="flex items-center justify-between px-3 py-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  More
+                </span>
+                <button
+                  type="button"
                   onClick={() => setIsMoreOpen(false)}
-                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-xl transition-colors ${
-                    isActive
-                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936]'
-                  }`}
+                  className="p-1 text-slate-400 hover:text-[#080E49] dark:hover:text-white rounded-full"
+                  aria-label="Close more menu"
                 >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {MOBILE_MORE_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsMoreOpen(false)}
+                    className={`flex items-center space-x-3 px-3 py-2.5 rounded-2xl transition-colors ${
                       isActive
-                        ? 'bg-white/15 text-white'
-                        : 'bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400'
+                        ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936]'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold leading-tight">{item.label}</div>
                     <div
-                      className={`text-[10px] ${
-                        isActive ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                        isActive
+                          ? 'bg-white/15 text-white'
+                          : 'bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400'
                       }`}
                     >
-                      {item.desc}
+                      <Icon className="w-4 h-4" />
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold leading-tight">{item.label}</div>
+                      <div
+                        className={`text-[10px] truncate ${
+                          isActive ? 'text-white/75' : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
+                        {item.desc}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
 
-        <nav
-          aria-label="Mobile Navigation"
-          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0A0E24]/95 backdrop-blur-xl border-t border-[#E7E9F2] dark:border-[#1C2242] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] transition-colors"
-        >
-          <div className="grid grid-cols-6 gap-1 max-w-md mx-auto items-center">
-            {MOBILE_PRIMARY_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-150 ${
-                    isActive
-                      ? 'text-[#080E49] dark:text-[#8D9AFA] bg-[#F3F4FF] dark:bg-[#141936] font-bold'
+          {/* Fixed Bottom Navigation Bar with Seamless Radial-Gradient Cutout */}
+          <nav
+            aria-label="Mobile Navigation"
+            className="fixed bottom-0 inset-x-0 z-50"
+          >
+            <div className="relative h-[68px] w-full">
+              {/* Single Continuous Surface with Seamless Concentric Center Notch */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 drop-shadow-[0_-6px_18px_rgba(8,14,73,0.07)] dark:drop-shadow-[0_-6px_22px_rgba(0,0,0,0.48)]"
+              >
+                <div
+                  className="w-full h-full rounded-t-[28px] bg-white dark:bg-[#0A0E24]"
+                  style={{
+                    maskImage: 'radial-gradient(circle 36px at 50% 0px, transparent 35.5px, black 36px)',
+                    WebkitMaskImage:
+                      'radial-gradient(circle 36px at 50% 0px, transparent 35.5px, black 36px)',
+                  }}
+                />
+              </div>
+
+              {/* Centered Floating + / × Animated Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  setIsQuickAddOpen((prev) => !prev);
+                }}
+                aria-label={isQuickAddOpen ? 'Close quick add' : 'Quick add transaction'}
+                aria-expanded={isQuickAddOpen}
+                style={{ transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+                className={`absolute left-1/2 -translate-x-1/2 -top-7 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-[0_10px_24px_rgba(8,14,73,0.28)] dark:shadow-[0_10px_24px_rgba(59,73,223,0.45)] transition-all duration-300 active:scale-95 ${
+                  isQuickAddOpen
+                    ? 'bg-[#080E49] dark:bg-[#5B6CF9] rotate-45 scale-105'
+                    : 'bg-[#080E49] dark:bg-[#3B49DF] rotate-0'
+                }`}
+              >
+                <Plus className="w-6 h-6 stroke-[2.5]" />
+              </button>
+
+              {/* Four Primary Slots: Home | Expense | (+) | Wallet | More */}
+              <div className="relative z-10 h-full grid grid-cols-[1fr_1fr_76px_1fr_1fr] items-center max-w-md mx-auto px-2">
+                {MOBILE_LEFT_TABS.map(renderMobileTab)}
+                <div aria-hidden="true" />
+                {renderMobileTab(MOBILE_RIGHT_TAB)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsQuickAddOpen(false);
+                    setIsMoreOpen((prev) => !prev);
+                  }}
+                  aria-expanded={isMoreOpen}
+                  className={`flex flex-col items-center justify-center py-2 px-1 transition-colors duration-150 ${
+                    isMoreActive || isMoreOpen
+                      ? 'text-[#080E49] dark:text-[#8D9AFA] font-bold'
                       : 'text-slate-400 dark:text-slate-500 hover:text-[#080E49] dark:hover:text-slate-200 font-medium'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span className="text-[10px] mt-1 tracking-tight truncate max-w-[56px] text-center">
-                    {item.label}
+                  <MoreHorizontal className="w-[21px] h-[21px]" />
+                  <span className="text-[11px] mt-1 tracking-tight leading-none whitespace-nowrap">
+                    More
                   </span>
-                </Link>
-              );
-            })}
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setIsMoreOpen((prev) => !prev)}
-              aria-expanded={isMoreOpen}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-150 ${
-                isMoreActive || isMoreOpen
-                  ? 'text-[#080E49] dark:text-[#8D9AFA] bg-[#F3F4FF] dark:bg-[#141936] font-bold'
-                  : 'text-slate-400 dark:text-slate-500 hover:text-[#080E49] dark:hover:text-slate-200 font-medium'
-              }`}
-            >
-              <MoreHorizontal className="w-5 h-5" />
-              <span className="text-[10px] mt-1 tracking-tight truncate max-w-[56px] text-center">
-                More
-              </span>
-            </button>
-          </div>
-        </nav>
+            {/* Safe-area bottom filler */}
+            <div className="h-[env(safe-area-inset-bottom)] bg-white dark:bg-[#0A0E24]" />
+          </nav>
+        </div>
       </div>
+
+      {/* Global Quick-Add Modals (reachable from centered + button on any tab) */}
+      <AddExpenseModal
+        isOpen={isExpenseModalOpen}
+        onClose={() => setIsExpenseModalOpen(false)}
+        onSuccess={handleQuickAddSuccess}
+      />
+
+      <AddIncomeModal
+        isOpen={isIncomeModalOpen}
+        onClose={() => setIsIncomeModalOpen(false)}
+        onSuccess={handleQuickAddSuccess}
+      />
+
+      <TransferModal
+        isOpen={isTransferModalOpen}
+        onClose={() => setIsTransferModalOpen(false)}
+        onSuccess={handleQuickAddSuccess}
+      />
 
       {/* Monthly Summary PDF Modal */}
       <MonthlySummaryModal
