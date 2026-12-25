@@ -95,13 +95,26 @@ export function CategoryIcon({
   icon,
   color,
   className = 'w-3.5 h-3.5',
+  solid = false,
 }: {
   icon?: string | null;
   color?: string | null;
   className?: string;
+  solid?: boolean;
 }) {
   const IconComp = (icon && ICON_MAP[icon]) || Tag;
-  return <IconComp className={className} style={color ? { color } : undefined} />;
+  return (
+    <IconComp
+      className={className}
+      style={
+        color
+          ? solid
+            ? { color, fill: color, fillOpacity: 0.24, strokeWidth: 2.15 }
+            : { color }
+          : undefined
+      }
+    />
+  );
 }
 
 export function CategoryBadge({
@@ -124,14 +137,15 @@ export function CategoryBadge({
       }`}
     >
       <span
-        className={`inline-flex items-center justify-center flex-shrink-0 text-white ${
+        className={`inline-flex items-center justify-center flex-shrink-0 ${
           isXs ? 'w-5 h-5 rounded-md' : 'w-7 h-7 rounded-lg'
         }`}
-        style={{ backgroundColor: hex }}
+        style={{ backgroundColor: `${hex}1A` }}
       >
         <CategoryIcon
           icon={icon}
-          color="#FFFFFF"
+          color={hex}
+          solid
           className={isXs ? 'w-3 h-3' : 'w-3.5 h-3.5'}
         />
       </span>

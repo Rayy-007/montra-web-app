@@ -32,6 +32,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { TransferModal } from '../../components/TransferModal';
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
+import { SegmentedDonutCard } from '../../components/SegmentedDonutCard';
 import {
   getWalletVisual,
   WALLET_COLOR_PRESETS,
@@ -431,108 +432,96 @@ export default function WalletsPage() {
         </div>
       </div>
 
-      {/* Summary KPI Strip (Includes Preserved Total Initial Balance + Relocated Taken From Bank Card) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 border border-[#E7E9F2] dark:border-[#1C2242]">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Total initial balance
-          </div>
-          <div className="text-xl font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums">
-            {formatMMK(totalInitialBalance)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 border border-[#E7E9F2] dark:border-[#1C2242]">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Total balance
-          </div>
-          <div className="text-xl font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums">
-            {formatMMK(totalBalance)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 border border-[#E7E9F2] dark:border-[#1C2242]">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {monthLabel} income
-          </div>
-          <div className="text-xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
-            {formatMMK(totalMonthlyIncome)}
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 border border-[#E7E9F2] dark:border-[#1C2242]">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {monthLabel} expenses
-          </div>
-          <div className="text-xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
-            {formatMMK(totalMonthlyExpense)}
-          </div>
-        </div>
-
-        {/* Relocated Taken From Bank Card (from Dashboard Money Overview) */}
-        <div
-          className={`rounded-2xl p-4 border transition-colors ${
-            reserveDraws > 0 || budgetOverrun > 0
-              ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/60'
-              : 'bg-white dark:bg-[#0B0F26] border-[#E7E9F2] dark:border-[#1C2242]'
-          }`}
-        >
-          <div
-            className={`text-xs font-semibold flex items-center space-x-1.5 ${
-              reserveDraws > 0 || budgetOverrun > 0
-                ? 'text-[#B45309] dark:text-amber-300'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" />
-            <span>Taken From Bank</span>
-          </div>
-          <div
-            className={`text-xl font-black mt-1.5 tabular-nums ${
-              reserveDraws > 0 ? 'text-[#B45309] dark:text-amber-300' : 'text-[#080E49] dark:text-white'
-            }`}
-          >
-            {formatMMK(reserveDraws)}
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-            {budgetOverrun > 0 ? `Over budget by ${formatMMK(budgetOverrun)}` : 'Extra bank top-ups'}
-          </div>
-        </div>
-      </div>
-
-      {/* Subtle Role Allocation Strip */}
-      {displayAccounts.length > 0 && (
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl px-5 py-3.5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#080E49] dark:text-slate-100">Role allocation</span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-              <span className="inline-flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#3B49DF]" />
-                <span>Daily: {formatMMK(dailyTotal)}</span>
-              </span>
-              <span className="inline-flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#080E49] dark:bg-[#8D9AFA]" />
-                <span>Bank: {formatMMK(reserveTotal)}</span>
-              </span>
-              <span className="inline-flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#0F766E]" />
-                <span>Savings: {formatMMK(savingsTotal)}</span>
-              </span>
+      {/* 2-Column Top Summary matching Expense / Budget / Goals */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left: 3 Stacked KPI Cards */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-center">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total balance
+            </div>
+            <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums">
+              {formatMMK(totalBalance)}
             </div>
           </div>
-          <div className="w-full h-2 rounded-full bg-[#ECEEF6] dark:bg-[#1C2242] overflow-hidden flex gap-0.5">
-            {dailyTotal > 0 && (
-              <div className="h-full bg-[#3B49DF] rounded-l-full transition-all duration-500" style={{ width: `${dailyPct}%` }} />
-            )}
-            {reserveTotal > 0 && (
-              <div className="h-full bg-[#080E49] dark:bg-[#8D9AFA] transition-all duration-500" style={{ width: `${reservePct}%` }} />
-            )}
-            {savingsTotal > 0 && (
-              <div className="h-full bg-[#0F766E] rounded-r-full transition-all duration-500" style={{ width: `${savingsPct}%` }} />
-            )}
+
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-center">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total {monthLabel.slice(0, 3)} expense
+            </div>
+            <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
+              {formatMMK(totalMonthlyExpense)}
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-center">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total {monthLabel.slice(0, 3)} Income
+            </div>
+            <div className="text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
+              {formatMMK(totalMonthlyIncome)}
+            </div>
           </div>
         </div>
-      )}
+
+        {/* Right: Total initial balance + Total Taken from Bank + Wallet allocation Donut */}
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Total initial balance
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums">
+                {formatMMK(totalInitialBalance)}
+              </div>
+            </div>
+
+            <div
+              className={`rounded-2xl p-4 sm:p-5 border transition-colors ${
+                reserveDraws > 0 || budgetOverrun > 0
+                  ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/60'
+                  : 'bg-white dark:bg-[#0B0F26] border-[#E7E9F2] dark:border-[#1C2242]'
+              }`}
+            >
+              <div
+                className={`text-xs font-semibold flex items-center space-x-1.5 ${
+                  reserveDraws > 0 || budgetOverrun > 0
+                    ? 'text-[#B45309] dark:text-amber-300'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Total Taken from Bank</span>
+              </div>
+              <div
+                className={`text-xl sm:text-2xl font-black mt-1.5 tabular-nums ${
+                  reserveDraws > 0 ? 'text-[#B45309] dark:text-amber-300' : 'text-[#080E49] dark:text-white'
+                }`}
+              >
+                {formatMMK(reserveDraws)}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                {budgetOverrun > 0 ? `Over budget by ${formatMMK(budgetOverrun)}` : 'Extra bank top-ups'}
+              </div>
+            </div>
+          </div>
+
+          <SegmentedDonutCard
+            title="Wallet allocation"
+            subtitle="Balance split by wallet purpose"
+            items={[
+              { id: 'daily', name: 'Daily', value: Math.max(dailyTotal, 0), color: '#3B49DF' },
+              { id: 'bank', name: 'Bank', value: Math.max(reserveTotal, 0), color: '#080E49' },
+              { id: 'savings', name: 'Savings', value: Math.max(savingsTotal, 0), color: '#0F766E' },
+            ]}
+            centerLabel="Total balance"
+            totalOverride={totalBalance}
+            emptyText="Add wallet balances to see allocation."
+            className="flex-1"
+            heightClass="h-40 sm:h-44"
+          />
+        </div>
+      </div>
 
       {/* Wallets Cards Grid (Minimal White + Myanmar Bank SVG Logo) */}
       {financeLoading && displayAccounts.length === 0 && !creatingWalletName ? (
@@ -694,12 +683,31 @@ export default function WalletsPage() {
                           {formatMMK(acc.monthlyExpense)} / {formatMMK(acc.budgetLimit)}
                         </span>
                       </div>
-                      <div className="w-full bg-[#ECEEF6] dark:bg-[#1C2242] rounded-full h-2 overflow-hidden">
-                        <div
-                          className={`h-2 rounded-full transition-all duration-500 ${budgetUsage > 90 ? 'bg-[#BE123C]' : budgetUsage > 70 ? 'bg-[#B45309]' : 'bg-[#080E49] dark:bg-[#3B49DF]'
-                            }`}
-                          style={{ width: `${budgetUsage}%` }}
-                        />
+                      <div
+                        className="grid w-full grid-cols-[repeat(36,minmax(0,1fr))] gap-[3px]"
+                        role="progressbar"
+                        aria-valuenow={Math.round(budgetUsage)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${acc.name} spending limit: ${budgetUsage.toFixed(0)}%`}
+                      >
+                        {Array.from({ length: 36 }).map((_, idx) => {
+                          const filled = idx < Math.round((budgetUsage / 100) * 36);
+                          const fillColor =
+                            budgetUsage > 90
+                              ? 'bg-[#BE123C]'
+                              : budgetUsage > 70
+                              ? 'bg-[#B45309]'
+                              : 'bg-[#080E49] dark:bg-[#3B49DF]';
+                          return (
+                            <span
+                              key={idx}
+                              className={`h-3 rounded-full transition-colors duration-300 ${
+                                filled ? fillColor : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                              }`}
+                            />
+                          );
+                        })}
                       </div>
                       <div className="text-right text-[10px] font-semibold text-slate-400 tabular-nums">
                         {budgetUsage.toFixed(0)}% used
