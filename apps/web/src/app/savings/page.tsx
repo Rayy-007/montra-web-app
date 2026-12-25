@@ -432,16 +432,6 @@ export default function SavingsPage() {
         </div>
       </div>
 
-      {/* Simple Callout */}
-      <div className="bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-2xl p-3.5 sm:p-4 flex items-start space-x-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-        <Info className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold text-[#080E49] dark:text-slate-100">Not Counted as Expense:</span> Money you save for your{' '}
-          <strong>Laptop</strong> or <strong>General Savings</strong> in <strong>AYA Bank</strong> or{' '}
-          <strong>Cash</strong> will never increase your monthly Expenses or Budgets.
-        </div>
-      </div>
-
       {/* Savings Goals Cards */}
       {loading && !savingsData ? (
         <div className="py-12 flex justify-center">
@@ -487,8 +477,6 @@ export default function SavingsPage() {
                 }`}
               >
                 <div>
-                  <div className="h-1 w-full" style={{ backgroundColor: gColor }} />
-
                   <div className="p-5 space-y-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-3">
@@ -695,6 +683,16 @@ export default function SavingsPage() {
         </div>
       )}
 
+      {/* Simple Callout (Bottom) */}
+      <div className="bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-2xl p-3.5 sm:p-4 flex items-start space-x-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        <Info className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0 mt-0.5" />
+        <div>
+          <span className="font-bold text-[#080E49] dark:text-slate-100">Not Counted as Expense:</span> Money you save for your{' '}
+          <strong>Laptop</strong> or <strong>General Savings</strong> in <strong>AYA Bank</strong> or{' '}
+          <strong>Cash</strong> will never increase your monthly Expenses or Budgets.
+        </div>
+      </div>
+
       {/* Create / Edit Goal Modal */}
       {isGoalModalOpen &&
         typeof document !== 'undefined' &&
@@ -721,7 +719,7 @@ export default function SavingsPage() {
 
               <form onSubmit={handleSaveGoal} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Goal Name
                   </label>
                   <input
@@ -735,7 +733,7 @@ export default function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Goal Amount in MMK (Optional)
                   </label>
                   <div className="relative">
@@ -762,7 +760,7 @@ export default function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Icon &amp; Color
                   </label>
                   <div className="grid grid-cols-2 gap-2 mb-3">
@@ -890,7 +888,7 @@ export default function SavingsPage() {
                 {allocDirection === 'ADD' && allocMode === 'TRANSFER_AND_SAVE' ? (
                   <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-end">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         From Wallet
                       </label>
                       <select
@@ -909,7 +907,7 @@ export default function SavingsPage() {
                       <ArrowRight className="w-4 h-4" />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Save Into Wallet
                       </label>
                       <select
@@ -927,7 +925,7 @@ export default function SavingsPage() {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       {allocDirection === 'ADD'
                         ? 'Which Wallet Has This Money?'
                         : 'Take Out From Which Wallet?'}
@@ -951,7 +949,7 @@ export default function SavingsPage() {
 
                 {/* Amount with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Amount (MMK)
                   </label>
                   <div className="relative">
@@ -977,7 +975,7 @@ export default function SavingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Date &amp; Time
                     </label>
                     <input
@@ -989,7 +987,7 @@ export default function SavingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Note (Optional)
                     </label>
                     <input

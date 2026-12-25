@@ -282,7 +282,7 @@ export default function ExpensesPage() {
                 {filteredTransactions.length} {filteredTransactions.length === 1 ? 'entry' : 'entries'}
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-2">
+            <div className="text-2xl sm:text-3xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-2">
               {formatMMK(totalFilteredExpense)}
             </div>
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">

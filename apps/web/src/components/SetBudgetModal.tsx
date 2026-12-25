@@ -161,7 +161,7 @@ export const SetBudgetModal: React.FC<SetBudgetModalProps> = ({
           {/* Budget Limit Input */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Monthly Planned Limit (MMK)
               </label>
               {category.actualExpense > 0 && (

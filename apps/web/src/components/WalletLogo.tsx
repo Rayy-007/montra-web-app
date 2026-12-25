@@ -18,23 +18,22 @@ import { normalizeLegacyColor } from '../lib/colorPalette';
 export interface MyanmarWalletLogoPreset {
   id: string;
   label: string;
-  short: string;
-  bg: string;
-  accent: string;
-  text: string;
+  src: string;
+  /** Whether the official mark needs a white backing & padding inside the rounded square. */
+  padded?: boolean;
 }
 
 export const MYANMAR_WALLET_LOGOS: MyanmarWalletLogoPreset[] = [
-  { id: 'mm:kpay', label: 'KPay', short: 'KP', bg: '#0066B3', accent: '#FACC15', text: '#FFFFFF' },
-  { id: 'mm:kbz', label: 'KBZ Bank', short: 'KBZ', bg: '#004B93', accent: '#60A5FA', text: '#FFFFFF' },
-  { id: 'mm:ayapay', label: 'AYA Pay', short: 'aya', bg: '#C8102E', accent: '#FFFFFF', text: '#FFFFFF' },
-  { id: 'mm:ayabank', label: 'AYA Bank', short: 'AYA', bg: '#9F1239', accent: '#FDE68A', text: '#FFFFFF' },
-  { id: 'mm:cbpay', label: 'CB Pay', short: 'CB', bg: '#005BAC', accent: '#F59E0B', text: '#FFFFFF' },
-  { id: 'mm:cbbank', label: 'CB Bank', short: 'CB', bg: '#003F7F', accent: '#FBBF24', text: '#FFFFFF' },
-  { id: 'mm:wave', label: 'WavePay', short: 'W', bg: '#FFD200', accent: '#0071BC', text: '#004B93' },
-  { id: 'mm:yoma', label: 'Yoma Bank', short: 'YM', bg: '#E31837', accent: '#FFFFFF', text: '#FFFFFF' },
-  { id: 'mm:mab', label: 'MAB Bank', short: 'MAB', bg: '#007A4D', accent: '#A7F3D0', text: '#FFFFFF' },
-  { id: 'mm:uab', label: 'UAB Bank', short: 'uab', bg: '#008B47', accent: '#FDE047', text: '#FFFFFF' },
+  { id: 'mm:kpay', label: 'KPay', src: '/wallets/kpay.png', padded: false },
+  { id: 'mm:kbz', label: 'KBZ Bank', src: '/wallets/kbzbank.svg', padded: true },
+  { id: 'mm:ayapay', label: 'AYA Pay', src: '/wallets/ayapay.png', padded: true },
+  { id: 'mm:ayabank', label: 'AYA Bank', src: '/wallets/ayabank.png', padded: true },
+  { id: 'mm:cbpay', label: 'CB Pay', src: '/wallets/cbbank.png', padded: true },
+  { id: 'mm:cbbank', label: 'CB Bank', src: '/wallets/cbbank.png', padded: true },
+  { id: 'mm:wave', label: 'WavePay', src: '/wallets/wave.png', padded: false },
+  { id: 'mm:yoma', label: 'Yoma Bank', src: '/wallets/yoma.png', padded: false },
+  { id: 'mm:mab', label: 'MAB Bank', src: '/wallets/mab.png', padded: true },
+  { id: 'mm:uab', label: 'uabpay', src: '/wallets/uab.webp', padded: false },
 ];
 
 const LOGO_BY_ID = new Map(MYANMAR_WALLET_LOGOS.map((item) => [item.id, item]));
@@ -68,8 +67,6 @@ export function resolveMyanmarLogoId(
     return customIcon;
   }
 
-  // Only skip auto-detect if user explicitly selected a custom non-default Lucide icon?
-  // Per user's hybrid preference: auto-detect by name whenever icon isn't an explicit `mm:*` brand.
   const n = (name || '').toLowerCase().trim();
   if (!n) return null;
 
@@ -128,16 +125,20 @@ interface WalletLogoProps {
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<WalletLogoProps['size']>, { box: string; glyph: string; svg: string }> = {
-  xs: { box: 'w-5 h-5 rounded-md', glyph: 'w-3 h-3', svg: 'w-5 h-5' },
-  sm: { box: 'w-7 h-7 rounded-lg', glyph: 'w-3.5 h-3.5', svg: 'w-7 h-7' },
-  md: { box: 'w-9 h-9 rounded-xl', glyph: 'w-4 h-4', svg: 'w-9 h-9' },
-  lg: { box: 'w-11 h-11 rounded-xl', glyph: 'w-5 h-5', svg: 'w-11 h-11' },
+const SIZE_CLASSES: Record<
+  NonNullable<WalletLogoProps['size']>,
+  { box: string; glyph: string; pad: string }
+> = {
+  xs: { box: 'w-5 h-5 rounded-md', glyph: 'w-3 h-3', pad: 'p-[2px]' },
+  sm: { box: 'w-7 h-7 rounded-lg', glyph: 'w-3.5 h-3.5', pad: 'p-[3px]' },
+  md: { box: 'w-9 h-9 rounded-xl', glyph: 'w-4 h-4', pad: 'p-1' },
+  lg: { box: 'w-11 h-11 rounded-xl', glyph: 'w-5 h-5', pad: 'p-1.5' },
 };
 
 /**
- * Renders a crisp inline SVG Myanmar bank/wallet brand mark when matched (by explicit
- * `Account.icon` or auto-detected from `name`), or falls back cleanly to a Lucide icon.
+ * Renders the official local logo for Myanmar banks/wallets (stored in `/public/wallets/`)
+ * when matched by explicit `Account.icon` or auto-detected from `name`, or falls back
+ * cleanly to a Lucide icon for cash / custom wallets.
  */
 export const WalletLogo: React.FC<WalletLogoProps> = ({
   name,
@@ -152,48 +153,23 @@ export const WalletLogo: React.FC<WalletLogoProps> = ({
 
   if (brandId) {
     const brand = LOGO_BY_ID.get(brandId)!;
-    const isLong = brand.short.length >= 3;
-    const fontSize = brand.short.length === 1 ? 20 : isLong ? 11.5 : 14;
-
     return (
       <span
-        className={`inline-flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm ${s.box} ${className}`}
+        className={`inline-flex items-center justify-center flex-shrink-0 overflow-hidden ${s.box} ${
+          brand.padded
+            ? `bg-white border border-[#E7E9F2] dark:border-[#1C2242] ${s.pad}`
+            : 'bg-transparent'
+        } ${className}`}
         title={brand.label}
         aria-label={brand.label}
       >
-        <svg viewBox="0 0 40 40" className={s.svg} xmlns="http://www.w3.org/2000/svg">
-          <rect width="40" height="40" rx="9" fill={brand.bg} />
-          {/* Subtle accent mark giving each bank mark distinct craft */}
-          {brandId === 'mm:wave' ? (
-            <path
-              d="M6 26 Q13 18 20 24 T34 20"
-              fill="none"
-              stroke={brand.accent}
-              strokeWidth="2.8"
-              strokeLinecap="round"
-            />
-          ) : (
-            <path
-              d="M0 32 L40 24 L40 40 L0 40 Z"
-              fill={brand.accent}
-              fillOpacity={brandId === 'mm:ayapay' || brandId === 'mm:yoma' ? 0.14 : 0.24}
-            />
-          )}
-          <circle cx="32" cy="8" r="2.6" fill={brand.accent} fillOpacity="0.9" />
-          <text
-            x="20"
-            y={brandId === 'mm:wave' ? 19 : 23}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fill={brand.text}
-            fontFamily="Inter, system-ui, -apple-system, sans-serif"
-            fontWeight="800"
-            fontSize={fontSize}
-            letterSpacing={isLong ? '-0.4' : '-0.2'}
-          >
-            {brand.short}
-          </text>
-        </svg>
+        <img
+          src={brand.src}
+          alt={brand.label}
+          className={`w-full h-full ${brand.padded ? 'object-contain' : 'object-cover'}`}
+          loading="lazy"
+          draggable={false}
+        />
       </span>
     );
   }

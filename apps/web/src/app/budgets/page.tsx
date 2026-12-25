@@ -629,17 +629,30 @@ export default function BudgetsPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="w-full h-2.5 bg-[#ECEEF6] dark:bg-[#1C2242] rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  isOverBudget
-                                    ? 'bg-[#BE123C]'
-                                    : cat.percentageUsed > 80
-                                    ? 'bg-[#B45309]'
-                                    : 'bg-[#080E49] dark:bg-[#3B49DF]'
-                                }`}
-                                style={{ width: `${barWidth}%` }}
-                              />
+                            <div
+                              className="flex items-center gap-[3px]"
+                              role="progressbar"
+                              aria-valuenow={Math.round(barWidth)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${cat.categoryName}: ${cat.percentageUsed}%`}
+                            >
+                              {Array.from({ length: 22 }).map((_, idx) => {
+                                const filled = idx < Math.round((barWidth / 100) * 22);
+                                const fillColor = isOverBudget
+                                  ? 'bg-[#BE123C]'
+                                  : cat.percentageUsed > 80
+                                  ? 'bg-[#B45309]'
+                                  : 'bg-[#080E49] dark:bg-[#3B49DF]';
+                                return (
+                                  <span
+                                    key={idx}
+                                    className={`h-3 w-1.5 rounded-full transition-colors duration-300 ${
+                                      filled ? fillColor : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                                    }`}
+                                  />
+                                );
+                              })}
                             </div>
                           </div>
                         </td>
@@ -736,17 +749,30 @@ export default function BudgetsPage() {
                           </span>
                         )}
                       </div>
-                      <div className="w-full h-2.5 bg-[#ECEEF6] dark:bg-[#1C2242] rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isOverBudget
-                              ? 'bg-[#BE123C]'
-                              : cat.percentageUsed > 80
-                              ? 'bg-[#B45309]'
-                              : 'bg-[#080E49] dark:bg-[#3B49DF]'
-                          }`}
-                          style={{ width: `${barWidth}%` }}
-                        />
+                      <div
+                        className="flex items-center gap-[3px]"
+                        role="progressbar"
+                        aria-valuenow={Math.round(barWidth)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${cat.categoryName}: ${cat.percentageUsed}%`}
+                      >
+                        {Array.from({ length: 24 }).map((_, idx) => {
+                          const filled = idx < Math.round((barWidth / 100) * 24);
+                          const fillColor = isOverBudget
+                            ? 'bg-[#BE123C]'
+                            : cat.percentageUsed > 80
+                            ? 'bg-[#B45309]'
+                            : 'bg-[#080E49] dark:bg-[#3B49DF]';
+                          return (
+                            <span
+                              key={idx}
+                              className={`h-3 flex-1 max-w-[6px] rounded-full transition-colors duration-300 ${
+                                filled ? fillColor : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                              }`}
+                            />
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -850,7 +876,7 @@ export default function BudgetsPage() {
               {mode === 'NEW' ? (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Budget Category Name
                     </label>
                     <input
@@ -865,7 +891,7 @@ export default function BudgetsPage() {
 
                   {/* Color Swatch Picker */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Category Tag Color
                     </label>
                     <div className="flex items-center flex-wrap gap-2">
@@ -885,7 +911,7 @@ export default function BudgetsPage() {
 
                   {/* Preset Icon Picker */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Category Icon
                     </label>
                     <div className="grid grid-cols-5 gap-1.5">
@@ -915,7 +941,7 @@ export default function BudgetsPage() {
                 </>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Select Existing Category
                   </label>
                   <select
@@ -934,7 +960,7 @@ export default function BudgetsPage() {
 
               {/* Planned Amount */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Monthly Planned Amount (MMK)
                 </label>
                 <input

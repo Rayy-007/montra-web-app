@@ -112,7 +112,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Amount */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Amount (MMK)
             </label>
             <div className="relative">
@@ -137,7 +137,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           {/* Category & Account */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Category
               </label>
               <select
@@ -152,7 +152,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pay From
               </label>
               <select
@@ -171,7 +171,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Date */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Date &amp; Time
             </label>
             <input
@@ -184,7 +184,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Notes <span className="text-slate-400 dark:text-slate-500 font-normal normal-case">(optional)</span>
             </label>
             <input

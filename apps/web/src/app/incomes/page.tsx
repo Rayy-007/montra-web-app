@@ -550,7 +550,7 @@ export default function IncomesPage() {
 
             <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Income Source</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Income Source</label>
                 <input
                   type="text"
                   value={editSource}
@@ -561,7 +561,7 @@ export default function IncomesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Expected Amount (MMK)</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Expected Amount (MMK)</label>
                 <div className="relative">
                   <input
                     type="number"
@@ -579,7 +579,7 @@ export default function IncomesPage() {
                 )}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Date &amp; Time</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date &amp; Time</label>
                 <input
                   type="datetime-local"
                   value={editExpectedDate}
@@ -588,7 +588,7 @@ export default function IncomesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Notes (optional)</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Notes (optional)</label>
                 <input
                   type="text"
                   value={editDescription}
@@ -636,7 +636,7 @@ export default function IncomesPage() {
 
             <form onSubmit={handleConfirmReceive} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Deposit Into</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Deposit Into</label>
                 <select
                   value={receiveAccountId}
                   onChange={(e) => setReceiveAccountId(e.target.value)}
@@ -648,7 +648,7 @@ export default function IncomesPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Amount Received (MMK)</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Amount Received (MMK)</label>
                 <input
                   type="number"
                   value={receiveAmount}
@@ -661,7 +661,7 @@ export default function IncomesPage() {
                 )}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Date &amp; Time Received</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date &amp; Time Received</label>
                 <input
                   type="datetime-local"
                   value={receiveDate}

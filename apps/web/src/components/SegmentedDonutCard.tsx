@@ -200,7 +200,20 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
 
         {/* Right Ring */}
         <div className={`relative ${heightClass} aspect-square mx-auto order-1 sm:order-2`}>
-          <ResponsiveContainer width="100%" height="100%">
+          {/* Center Readout (z-0 so hovered tooltip cleanly covers it) */}
+          <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
+            <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight max-w-[100px] truncate">
+              {activeItem ? activeItem.name : centerLabel}
+            </span>
+            <span className="text-base sm:text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-0.5 leading-none">
+              {formatCompactMMK(activeItem ? activeItem.value : displayTotal)}
+            </span>
+            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+              {activePct !== null ? `${activePct}%` : 'MMK'}
+            </span>
+          </div>
+
+          <ResponsiveContainer width="100%" height="100%" className="relative z-10">
             <PieChart>
               <Pie
                 data={chartData}
@@ -235,23 +248,13 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
                 })}
               </Pie>
               {positiveItems.length > 0 && (
-                <Tooltip content={<DonutTooltip total={computedTotal} />} />
+                <Tooltip
+                  wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
+                  content={<DonutTooltip total={computedTotal} />}
+                />
               )}
             </PieChart>
           </ResponsiveContainer>
-
-          {/* Center Readout */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-            <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight max-w-[100px] truncate">
-              {activeItem ? activeItem.name : centerLabel}
-            </span>
-            <span className="text-base sm:text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-0.5 leading-none">
-              {formatCompactMMK(activeItem ? activeItem.value : displayTotal)}
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-              {activePct !== null ? `${activePct}%` : 'MMK'}
-            </span>
-          </div>
         </div>
       </div>
     </div>

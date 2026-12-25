@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Receipt,
   Target,
+  RotateCw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -87,22 +88,57 @@ function formatCompactAxis(val: number): string {
   return String(val);
 }
 
-function computeDelta(current: number, previous: number | null): {
+type MetricKind = 'balance' | 'income' | 'expense' | 'savings';
+
+function computeDelta(
+  current: number,
+  previous: number | null,
+  kind: MetricKind
+): {
   pct: number | null;
   label: string;
   direction: 'up' | 'down' | 'flat';
+  isTextOnly?: boolean;
 } {
-  if (previous === null) return { pct: null, label: 'Loading...', direction: 'flat' };
-  if (previous === 0) {
-    if (current === 0) return { pct: 0, label: '0%', direction: 'flat' };
-    return { pct: null, label: 'New', direction: current > 0 ? 'up' : 'down' };
+  if (previous === null) return { pct: null, label: 'Loading...', direction: 'flat', isTextOnly: true };
+
+  if (previous === 0 && current === 0) {
+    const emptyText: Record<MetricKind, string> = {
+      balance: 'No balance yet',
+      income: 'No income recorded yet',
+      expense: 'No expenses yet',
+      savings: 'No savings yet',
+    };
+    return { pct: null, label: emptyText[kind], direction: 'flat', isTextOnly: true };
   }
+
+  if (current === 0 && previous > 0 && (kind === 'income' || kind === 'savings')) {
+    return {
+      pct: null,
+      label: kind === 'income' ? 'No income recorded yet' : 'No savings yet',
+      direction: 'flat',
+      isTextOnly: true,
+    };
+  }
+
+  if (previous === 0) {
+    return { pct: null, label: 'No prior month data', direction: current > 0 ? 'up' : 'down', isTextOnly: true };
+  }
+
+  if (current === previous) {
+    return { pct: 0, label: 'No change from last month', direction: 'flat', isTextOnly: true };
+  }
+
   const pct = ((current - previous) / Math.abs(previous)) * 100;
   const rounded = Math.abs(pct) >= 10 ? Math.round(pct) : Number(pct.toFixed(1));
+  if (rounded === 0) {
+    return { pct: 0, label: 'No change from last month', direction: 'flat', isTextOnly: true };
+  }
+
   return {
     pct: rounded,
     label: `${Math.abs(rounded)}%`,
-    direction: rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat',
+    direction: rounded > 0 ? 'up' : 'down',
   };
 }
 
@@ -185,14 +221,16 @@ function DeltaPill({
   delta,
   goodWhenUp = true,
 }: {
-  delta: { pct: number | null; label: string; direction: 'up' | 'down' | 'flat' };
+  delta: { pct: number | null; label: string; direction: 'up' | 'down' | 'flat'; isTextOnly?: boolean };
   goodWhenUp?: boolean;
 }) {
-  if (delta.pct === null) {
+  if (delta.isTextOnly || delta.pct === null) {
     return (
-      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-        {delta.label}
-      </span>
+      <div className="mt-2">
+        <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          {delta.label}
+        </span>
+      </div>
     );
   }
   const isPositive =
@@ -207,8 +245,13 @@ function DeltaPill({
       ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300'
       : 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300';
 
+  const suffixText =
+    delta.direction === 'up'
+      ? 'more than last month'
+      : 'less than last month';
+
   return (
-    <div className="flex items-center space-x-1.5 mt-2">
+    <div className="flex flex-wrap items-center gap-1.5 mt-2">
       <span
         className={`inline-flex items-center space-x-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${badgeClass}`}
       >
@@ -217,7 +260,7 @@ function DeltaPill({
         <span>{delta.label}</span>
       </span>
       <span className="text-[11px] text-slate-400 dark:text-slate-500">
-        vs last month
+        {suffixText}
       </span>
     </div>
   );
@@ -392,12 +435,13 @@ export default function DashboardPage() {
     );
   }
 
-  const balanceDelta = computeDelta(totalBalance, prevInsights ? prevInsights.totalWalletBalance : null);
-  const incomeDelta = computeDelta(totalIncome, prevInsights ? prevInsights.actualInsight.totalIncome : null);
-  const expenseDelta = computeDelta(totalExpense, prevInsights ? prevInsights.actualInsight.totalExpense : null);
+  const balanceDelta = computeDelta(totalBalance, prevInsights ? prevInsights.totalWalletBalance : null, 'balance');
+  const incomeDelta = computeDelta(totalIncome, prevInsights ? prevInsights.actualInsight.totalIncome : null, 'income');
+  const expenseDelta = computeDelta(totalExpense, prevInsights ? prevInsights.actualInsight.totalExpense : null, 'expense');
   const savingsDelta = computeDelta(
     totalSavings,
-    prevInsights?.coachMetrics ? prevInsights.coachMetrics.totalEarmarkedSavings : null
+    prevInsights?.coachMetrics ? prevInsights.coachMetrics.totalEarmarkedSavings : null,
+    'savings'
   );
 
   const lineStrokeColor = isOverBudget ? '#BE123C' : '#3B49DF';
@@ -407,17 +451,41 @@ export default function DashboardPage() {
     <div className="space-y-5 animate-fade-in">
       {/* Greeting & Compact Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
-            {greeting}, {user.name}!
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Your {currentMonthName} {year} finances at a glance.
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
+              {greeting}, {user.name}!
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Your {currentMonthName} {year} finances at a glance.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleMutationSuccess}
+            disabled={loading || chartLoading}
+            title="Refresh dashboard"
+            aria-label="Refresh dashboard"
+            className="sm:hidden p-2 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 rounded-full transition-colors flex items-center justify-center flex-shrink-0 disabled:opacity-50"
+          >
+            <RotateCw className={`w-4 h-4 ${loading || chartLoading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
 
-        {/* Mobile: 2 clean buttons side-by-side; Desktop: full compact row */}
+        {/* Mobile: 2 clean buttons side-by-side; Desktop: Refresh first + full compact row */}
         <div className="grid grid-cols-2 sm:flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleMutationSuccess}
+            disabled={loading || chartLoading}
+            title="Refresh dashboard"
+            aria-label="Refresh dashboard"
+            className="hidden sm:inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${loading || chartLoading ? 'animate-spin' : ''}`} />
+            <span>{loading || chartLoading ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsExpenseModalOpen(true)}
@@ -499,7 +567,7 @@ export default function DashboardPage() {
             </button>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
+            <div className="text-2xl sm:text-[26px] font-black text-[#0F766E] dark:text-teal-400 tracking-tight tabular-nums leading-tight">
               {formatMMK(totalIncome)}
             </div>
             <DeltaPill delta={incomeDelta} goodWhenUp />
@@ -522,7 +590,7 @@ export default function DashboardPage() {
             </button>
           </div>
           <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
+            <div className="text-2xl sm:text-[26px] font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums leading-tight">
               {formatMMK(totalExpense)}
             </div>
             <DeltaPill delta={expenseDelta} goodWhenUp={false} />

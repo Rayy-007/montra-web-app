@@ -153,7 +153,7 @@ const ChartTooltipCard = ({
 }) => {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="bg-white/95 dark:bg-[#0B0F26]/95 backdrop-blur-md border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl shadow-lg px-3.5 py-2.5 text-xs space-y-1">
+    <div className="bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl shadow-lg px-3.5 py-2.5 text-xs space-y-1">
       {label !== undefined && (
         <div className="font-bold text-[#080E49] dark:text-slate-100 pb-0.5 border-b border-[#E7E9F2] dark:border-[#1C2242]">
           {titlePrefix}
@@ -510,7 +510,15 @@ function MonthlyStatsView({
           {spentCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <div className="h-56 relative">
-                <ResponsiveContainer width="100%" height="100%">
+                <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-[10px] font-medium text-slate-400">
+                    Total
+                  </span>
+                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
+                    {formatCompactAxis(summary.totalExpense)}
+                  </span>
+                </div>
+                <ResponsiveContainer width="100%" height="100%" className="relative z-10">
                   <PieChart>
                     <Pie
                       data={spentCategories}
@@ -528,17 +536,9 @@ function MonthlyStatsView({
                         <Cell key={entry.categoryId} fill={normalizeLegacyColor(entry.color, '#080E49')} />
                       ))}
                     </Pie>
-                    <Tooltip content={<ChartTooltipCard />} />
+                    <Tooltip wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }} content={<ChartTooltipCard />} />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">
-                    Total
-                  </span>
-                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
-                    {formatCompactAxis(summary.totalExpense)}
-                  </span>
-                </div>
               </div>
 
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">
@@ -939,7 +939,15 @@ function YearlyStatsView({
           {topCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <div className="h-56 relative">
-                <ResponsiveContainer width="100%" height="100%">
+                <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-[10px] font-medium text-slate-400">
+                    {summary.year}
+                  </span>
+                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
+                    {formatCompactAxis(summary.totalExpense)}
+                  </span>
+                </div>
+                <ResponsiveContainer width="100%" height="100%" className="relative z-10">
                   <PieChart>
                     <Pie
                       data={topCategories}
@@ -957,17 +965,9 @@ function YearlyStatsView({
                         <Cell key={entry.categoryId} fill={normalizeLegacyColor(entry.color, '#080E49')} />
                       ))}
                     </Pie>
-                    <Tooltip content={<ChartTooltipCard />} />
+                    <Tooltip wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }} content={<ChartTooltipCard />} />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">
-                    {summary.year}
-                  </span>
-                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
-                    {formatCompactAxis(summary.totalExpense)}
-                  </span>
-                </div>
               </div>
 
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">

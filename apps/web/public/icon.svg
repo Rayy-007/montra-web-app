@@ -1,30 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
+<svg viewBox="0 0 128 128" width="128" height="128" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="montraStemGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#7A88FF" />
-      <stop offset="100%" stop-color="#4F5DE8" />
+      <stop offset="0%" stop-color="#8A96FF" />
+      <stop offset="100%" stop-color="#4654DF" />
     </linearGradient>
   </defs>
-
-  <!-- Circular Deep Navy Emblem -->
   <circle cx="64" cy="64" r="61" fill="#080E49" />
-  <circle cx="64" cy="64" r="59.5" fill="none" stroke="#5B6CF9" stroke-opacity="0.28" stroke-width="2.5" />
-
-  <!-- Back Layer: White Rounded V-Capsule forming center of 'M' -->
-  <path
-    d="M36 45 L64 73 L92 45"
-    fill="none"
-    stroke="#FFFFFF"
-    stroke-width="16"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Front Layer: Twin Indigo Capsule Stems -->
-  <rect x="28" y="36" width="16" height="56" rx="8" fill="url(#montraStemGrad)" />
-  <rect x="84" y="36" width="16" height="56" rx="8" fill="url(#montraStemGrad)" />
-
-  <!-- Subtle Inner Pill Dot Accent -->
-  <circle cx="36" cy="44" r="4" fill="#FFFFFF" fill-opacity="0.28" />
-  <circle cx="92" cy="44" r="4" fill="#FFFFFF" fill-opacity="0.28" />
+  <circle cx="64" cy="64" r="59.5" fill="none" stroke="#5B6CF9" stroke-opacity="0.26" stroke-width="2.5" />
+  <rect x="30" y="56" width="16" height="34" rx="8" fill="#FFFFFF" fill-opacity="0.96" />
+  <rect x="56" y="34" width="16" height="56" rx="8" fill="url(#montraStemGrad)" />
+  <rect x="82" y="46" width="16" height="44" rx="8" fill="#FFFFFF" fill-opacity="0.96" />
 </svg>

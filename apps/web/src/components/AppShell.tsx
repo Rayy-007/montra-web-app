@@ -237,62 +237,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* Bottom Utility Stack: Logout + Pill Theme Switcher */}
-        <div className="p-3 border-t border-[#E7E9F2]/70 dark:border-[#1C2242]/70 space-y-3">
+        {/* Bottom Utility: Clean Logout */}
+        <div className="p-3 border-t border-[#E7E9F2]/70 dark:border-[#1C2242]/70">
           {user && (
             <button
               type="button"
               onClick={logout}
               title={collapsed ? 'Log out' : undefined}
-              className={`w-full flex items-center rounded-xl text-slate-600 dark:text-slate-400 hover:text-[#BE123C] dark:hover:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-950/30 transition-colors font-medium text-sm ${
-                collapsed ? 'justify-center h-10 w-10 mx-auto' : 'space-x-3 px-3.5 py-2.5'
+              className={`flex items-center rounded-xl text-slate-600 dark:text-slate-400 hover:text-[#BE123C] dark:hover:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-950/30 transition-colors font-medium text-sm ${
+                collapsed ? 'justify-center h-10 w-10 mx-auto' : 'w-full space-x-3 px-3.5 py-2.5'
               }`}
             >
               <LogOut className="w-[18px] h-[18px] flex-shrink-0" />
               {!collapsed && <span>Log out</span>}
             </button>
-          )}
-
-          {/* Reference-Inspired Pill Light / Dark Theme Switch */}
-          {collapsed ? (
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={isDark ? 'Light mode' : 'Dark mode'}
-              className="w-10 h-10 mx-auto rounded-full bg-white dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-[#080E49] dark:text-[#8D9AFA] transition-colors"
-            >
-              {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-          ) : (
-            <div className="flex items-center p-1 rounded-full bg-[#ECEEF6] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] w-fit mx-auto">
-              <button
-                type="button"
-                onClick={() => isDark && toggleTheme()}
-                aria-label="Light theme"
-                title="Light theme"
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                  !isDark
-                    ? 'bg-[#080E49] text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Sun className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => !isDark && toggleTheme()}
-                aria-label="Dark theme"
-                title="Dark theme"
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                  isDark
-                    ? 'bg-[#3B49DF] text-white shadow-sm'
-                    : 'text-slate-500 hover:text-[#080E49]'
-                }`}
-              >
-                <Moon className="w-4 h-4" />
-              </button>
-            </div>
           )}
         </div>
       </aside>
@@ -453,7 +411,36 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 )}
               </div>
 
-              {/* Mobile-Only Theme Toggle & Logout */}
+              {/* Theme Switcher — pill on desktop beside profile, icon button on mobile */}
+              <div className="hidden md:flex items-center p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242]">
+                <button
+                  type="button"
+                  onClick={() => isDark && toggleTheme()}
+                  aria-label="Light theme"
+                  title="Light theme"
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+                    !isDark
+                      ? 'bg-[#080E49] text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => !isDark && toggleTheme()}
+                  aria-label="Dark theme"
+                  title="Dark theme"
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+                    isDark
+                      ? 'bg-[#3B49DF] text-white shadow-sm'
+                      : 'text-slate-500 hover:text-[#080E49]'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={toggleTheme}

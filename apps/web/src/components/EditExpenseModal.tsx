@@ -121,7 +121,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           {/* Amount Input */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Amount (MMK) <span className="text-[#BE123C]">*</span>
             </label>
             <div className="relative">
@@ -146,7 +146,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           {/* Category Selector */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Category
             </label>
             <select
@@ -165,7 +165,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           {/* Account / Wallet Selector */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Drawn from Wallet / Account <span className="text-[#BE123C]">*</span>
             </label>
             <select
@@ -184,7 +184,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           {/* Date Picker */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Expense Date &amp; Time <span className="text-[#BE123C]">*</span>
             </label>
             <input
@@ -198,7 +198,7 @@ export const EditExpenseModal: React.FC<EditExpenseModalProps> = ({
 
           {/* Description / Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Description / Notes
             </label>
             <input

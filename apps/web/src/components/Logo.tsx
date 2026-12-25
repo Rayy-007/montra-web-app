@@ -36,8 +36,8 @@ export const Logo: React.FC<LogoProps> = ({
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#7A88FF" />
-            <stop offset="100%" stopColor="#4F5DE8" />
+            <stop offset="0%" stopColor="#8A96FF" />
+            <stop offset="100%" stopColor="#4654DF" />
           </linearGradient>
         </defs>
 
@@ -49,27 +49,14 @@ export const Logo: React.FC<LogoProps> = ({
           r="59.5"
           fill="none"
           stroke="#5B6CF9"
-          strokeOpacity="0.28"
+          strokeOpacity="0.26"
           strokeWidth="2.5"
         />
 
-        {/* Back Layer: White Rounded V-Capsule forming center of 'M' */}
-        <path
-          d="M36 45 L64 73 L92 45"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="16"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Front Layer: Twin Indigo Capsule Stems (layered pill joint look) */}
-        <rect x="28" y="36" width="16" height="56" rx="8" fill={`url(#${gradId})`} />
-        <rect x="84" y="36" width="16" height="56" rx="8" fill={`url(#${gradId})`} />
-
-        {/* Subtle Inner Pill Dot Accent echoing geometric emblem */}
-        <circle cx="36" cy="44" r="4" fill="#FFFFFF" fillOpacity="0.28" />
-        <circle cx="92" cy="44" r="4" fill="#FFFFFF" fillOpacity="0.28" />
+        {/* Minimal 3-Pillar Geometric Pulse / Balance Mark (Distinct from Gmail) */}
+        <rect x="30" y="56" width="16" height="34" rx="8" fill="#FFFFFF" fillOpacity="0.96" />
+        <rect x="56" y="34" width="16" height="56" rx="8" fill={`url(#${gradId})`} />
+        <rect x="82" y="46" width="16" height="44" rx="8" fill="#FFFFFF" fillOpacity="0.96" />
       </svg>
     </div>
   );
