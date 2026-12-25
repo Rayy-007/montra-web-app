@@ -534,20 +534,26 @@ export default function SavingsPage() {
 
                       {goal.targetAmount && goal.progressPercent !== null && (
                         <div className="mt-2.5 space-y-1.5">
-                          <div className="w-full h-5 rounded-full bg-[#ECEEF6] dark:bg-[#1C2242] overflow-hidden relative">
-                            <div
-                              className="h-full rounded-full transition-all duration-500 flex items-center justify-end pr-2"
-                              style={{
-                                width: `${pctClamped > 0 ? Math.max(pctClamped, 14) : 0}%`,
-                                backgroundColor: gColor,
-                              }}
-                            >
-                              {pctClamped >= 14 && (
-                                <span className="text-[10px] font-bold text-white tabular-nums leading-none">
-                                  {goal.progressPercent}%
-                                </span>
-                              )}
-                            </div>
+                          <div
+                            className="flex items-center gap-[3px]"
+                            role="progressbar"
+                            aria-valuenow={Math.round(pctClamped)}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${goal.name}: ${goal.progressPercent}%`}
+                          >
+                            {Array.from({ length: 28 }).map((_, idx) => {
+                              const filled = idx < Math.round((pctClamped / 100) * 28);
+                              return (
+                                <span
+                                  key={idx}
+                                  className={`h-3.5 flex-1 max-w-[7px] rounded-full transition-colors duration-300 ${
+                                    filled ? '' : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                                  }`}
+                                  style={filled ? { backgroundColor: gColor } : undefined}
+                                />
+                              );
+                            })}
                           </div>
                           {remaining !== null && (
                             <div className="text-[11px] text-slate-400 dark:text-slate-500 text-right tabular-nums">
