@@ -112,7 +112,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Amount */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Amount (MMK)
             </label>
             <div className="relative">
@@ -137,7 +137,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
           {/* Category & Account */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Category
               </label>
               <select
@@ -152,7 +152,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pay From
               </label>
               <select
@@ -171,7 +171,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Date */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Date &amp; Time
             </label>
             <input
@@ -184,7 +184,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Notes <span className="text-slate-400 dark:text-slate-500 font-normal normal-case">(optional)</span>
             </label>
             <input
@@ -192,7 +192,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               placeholder="e.g. Grocery shopping, petrol, monthly bill..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full text-sm px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:text-xs"
             />
           </div>
 

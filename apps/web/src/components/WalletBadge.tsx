@@ -102,10 +102,11 @@ export function WalletBadge({
   icon?: string | null;
   size?: 'xs' | 'sm';
 }) {
+  const isXs = size === 'xs';
   return (
     <span
-      className={`inline-flex items-center space-x-1.5 font-semibold rounded-lg border border-[#E7E9F2] dark:border-[#1C2242] bg-[#F6F7FB] dark:bg-[#141936] text-[#080E49] dark:text-slate-200 ${
-        size === 'xs' ? 'text-[11px] pl-1 pr-2 py-0.5' : 'text-xs pl-1.5 pr-2.5 py-1'
+      className={`inline-flex items-center font-semibold text-[#080E49] dark:text-slate-200 ${
+        isXs ? 'space-x-1.5 text-[11px]' : 'space-x-2.5 text-sm'
       }`}
     >
       <WalletLogo
@@ -113,9 +114,9 @@ export function WalletBadge({
         type={type}
         icon={customIcon}
         color={customColor}
-        size="xs"
+        size={isXs ? 'xs' : 'sm'}
       />
-      <span className="truncate max-w-[130px]">{name || 'Wallet'}</span>
+      <span className="truncate max-w-[140px]">{name || 'Wallet'}</span>
     </span>
   );
 }

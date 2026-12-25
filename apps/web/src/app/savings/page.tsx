@@ -535,19 +535,19 @@ export default function SavingsPage() {
                       {goal.targetAmount && goal.progressPercent !== null && (
                         <div className="mt-2.5 space-y-1.5">
                           <div
-                            className="flex items-center gap-[3px]"
+                            className="grid w-full grid-cols-[repeat(36,minmax(0,1fr))] gap-[3px]"
                             role="progressbar"
                             aria-valuenow={Math.round(pctClamped)}
                             aria-valuemin={0}
                             aria-valuemax={100}
                             aria-label={`${goal.name}: ${goal.progressPercent}%`}
                           >
-                            {Array.from({ length: 28 }).map((_, idx) => {
-                              const filled = idx < Math.round((pctClamped / 100) * 28);
+                            {Array.from({ length: 36 }).map((_, idx) => {
+                              const filled = idx < Math.round((pctClamped / 100) * 36);
                               return (
                                 <span
                                   key={idx}
-                                  className={`h-3.5 flex-1 max-w-[7px] rounded-full transition-colors duration-300 ${
+                                  className={`h-3 rounded-full transition-colors duration-300 ${
                                     filled ? '' : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
                                   }`}
                                   style={filled ? { backgroundColor: gColor } : undefined}
@@ -725,7 +725,7 @@ export default function SavingsPage() {
 
               <form onSubmit={handleSaveGoal} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Goal Name
                   </label>
                   <input
@@ -734,12 +734,12 @@ export default function SavingsPage() {
                     value={goalName}
                     onChange={(e) => setGoalName(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none placeholder:text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Goal Amount in MMK (Optional)
                   </label>
                   <div className="relative">
@@ -766,7 +766,7 @@ export default function SavingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Icon &amp; Color
                   </label>
                   <div className="grid grid-cols-2 gap-2 mb-3">
@@ -894,7 +894,7 @@ export default function SavingsPage() {
                 {allocDirection === 'ADD' && allocMode === 'TRANSFER_AND_SAVE' ? (
                   <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-end">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         From Wallet
                       </label>
                       <select
@@ -913,7 +913,7 @@ export default function SavingsPage() {
                       <ArrowRight className="w-4 h-4" />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Save Into Wallet
                       </label>
                       <select
@@ -931,7 +931,7 @@ export default function SavingsPage() {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       {allocDirection === 'ADD'
                         ? 'Which Wallet Has This Money?'
                         : 'Take Out From Which Wallet?'}
@@ -955,7 +955,7 @@ export default function SavingsPage() {
 
                 {/* Amount with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Amount (MMK)
                   </label>
                   <div className="relative">
@@ -981,7 +981,7 @@ export default function SavingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Date &amp; Time
                     </label>
                     <input
@@ -993,7 +993,7 @@ export default function SavingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Note (Optional)
                     </label>
                     <input
@@ -1001,7 +1001,7 @@ export default function SavingsPage() {
                       placeholder="e.g. Kept cash in wardrobe"
                       value={allocNote}
                       onChange={(e) => setAllocNote(e.target.value)}
-                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100"
+                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-xs"
                     />
                   </div>
                 </div>

@@ -1015,23 +1015,38 @@ export default function DashboardPage() {
                         {goal.name}
                       </span>
                       <span className="text-xs font-medium text-slate-400 dark:text-slate-500 tabular-nums whitespace-nowrap">
-                        {goal.targetAmount ? formatMMK(goal.targetAmount) : formatMMK(goal.totalSaved)}
+                        {goal.targetAmount ? (
+                          <>
+                            <span className="font-bold text-[#080E49] dark:text-slate-200 mr-1.5">{pct}%</span>
+                            {formatMMK(goal.targetAmount)}
+                          </>
+                        ) : (
+                          formatMMK(goal.totalSaved)
+                        )}
                       </span>
                     </div>
 
                     {goal.targetAmount ? (
-                      <div className="relative w-full h-5 rounded-full bg-[#ECEEF6] dark:bg-[#1C2242] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 flex items-center justify-end pr-2"
-                          style={{
-                            width: `${Math.max(pct, 12)}%`,
-                            backgroundColor: barColor,
-                          }}
-                        >
-                          <span className="text-[10px] font-bold text-white tabular-nums leading-none">
-                            {pct}%
-                          </span>
-                        </div>
+                      <div
+                        className="grid w-full grid-cols-[repeat(40,minmax(0,1fr))] gap-[3px]"
+                        role="progressbar"
+                        aria-valuenow={Math.round(pct)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${goal.name}: ${pct}%`}
+                      >
+                        {Array.from({ length: 40 }).map((_, idx) => {
+                          const filled = idx < Math.round((pct / 100) * 40);
+                          return (
+                            <span
+                              key={idx}
+                              className={`h-3 rounded-full transition-colors duration-300 ${
+                                filled ? '' : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                              }`}
+                              style={filled ? { backgroundColor: barColor } : undefined}
+                            />
+                          );
+                        })}
                       </div>
                     ) : (
                       <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">

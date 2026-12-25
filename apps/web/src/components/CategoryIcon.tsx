@@ -95,13 +95,26 @@ export function CategoryIcon({
   icon,
   color,
   className = 'w-3.5 h-3.5',
+  solid = false,
 }: {
   icon?: string | null;
   color?: string | null;
   className?: string;
+  solid?: boolean;
 }) {
   const IconComp = (icon && ICON_MAP[icon]) || Tag;
-  return <IconComp className={className} style={color ? { color } : undefined} />;
+  return (
+    <IconComp
+      className={className}
+      style={
+        color
+          ? solid
+            ? { color, fill: color, fillOpacity: 0.24, strokeWidth: 2.15 }
+            : { color }
+          : undefined
+      }
+    />
+  );
 }
 
 export function CategoryBadge({
@@ -115,19 +128,25 @@ export function CategoryBadge({
   color?: string | null;
   size?: 'xs' | 'sm';
 }) {
-  const hex = normalizeLegacyColor(color, '#475569');
+  const hex = normalizeLegacyColor(color, '#080E49');
+  const isXs = size === 'xs';
   return (
     <span
-      className={`inline-flex items-center space-x-1.5 font-semibold rounded-lg border ${
-        size === 'xs' ? 'text-[11px] px-2 py-0.5' : 'text-xs px-2.5 py-1'
+      className={`inline-flex items-center font-semibold text-[#080E49] dark:text-slate-100 ${
+        isXs ? 'space-x-1.5 text-[11px]' : 'space-x-2.5 text-sm'
       }`}
-      style={{
-        backgroundColor: `${hex}14`,
-        borderColor: `${hex}30`,
-        color: hex,
-      }}
     >
-      <CategoryIcon icon={icon} color={hex} className={size === 'xs' ? 'w-3 h-3 flex-shrink-0' : 'w-3.5 h-3.5 flex-shrink-0'} />
+      <span
+        className={`inline-flex items-center justify-center flex-shrink-0 bg-[#F6F7FB] dark:bg-[#141936] ${
+          isXs ? 'w-5 h-5 rounded-md' : 'w-7 h-7 rounded-lg'
+        }`}
+      >
+        <CategoryIcon
+          icon={icon}
+          color={hex}
+          className={isXs ? 'w-3 h-3' : 'w-3.5 h-3.5'}
+        />
+      </span>
       <span>{name}</span>
     </span>
   );

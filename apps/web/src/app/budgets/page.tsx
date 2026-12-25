@@ -419,7 +419,7 @@ export default function BudgetsPage() {
                 placeholder="Search category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#080E49]/15 dark:focus:ring-[#5B6CF9]/35 focus:border-[#080E49] dark:focus:border-[#5B6CF9] text-[#080E49] dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all font-medium"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#080E49]/15 dark:focus:ring-[#5B6CF9]/35 focus:border-[#080E49] dark:focus:border-[#5B6CF9] text-[#080E49] dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all font-medium placeholder:text-xs"
               />
               {searchTerm && (
                 <button
@@ -630,15 +630,15 @@ export default function BudgetsPage() {
                               )}
                             </div>
                             <div
-                              className="flex items-center gap-[3px]"
+                              className="grid w-full grid-cols-[repeat(18,minmax(0,1fr))] gap-[3px]"
                               role="progressbar"
                               aria-valuenow={Math.round(barWidth)}
                               aria-valuemin={0}
                               aria-valuemax={100}
                               aria-label={`${cat.categoryName}: ${cat.percentageUsed}%`}
                             >
-                              {Array.from({ length: 22 }).map((_, idx) => {
-                                const filled = idx < Math.round((barWidth / 100) * 22);
+                              {Array.from({ length: 18 }).map((_, idx) => {
+                                const filled = idx < Math.round((barWidth / 100) * 18);
                                 const fillColor = isOverBudget
                                   ? 'bg-[#BE123C]'
                                   : cat.percentageUsed > 80
@@ -647,7 +647,7 @@ export default function BudgetsPage() {
                                 return (
                                   <span
                                     key={idx}
-                                    className={`h-3 w-1.5 rounded-full transition-colors duration-300 ${
+                                    className={`h-3 rounded-full transition-colors duration-300 ${
                                       filled ? fillColor : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
                                     }`}
                                   />
@@ -750,15 +750,15 @@ export default function BudgetsPage() {
                         )}
                       </div>
                       <div
-                        className="flex items-center gap-[3px]"
+                        className="grid w-full grid-cols-[repeat(36,minmax(0,1fr))] gap-[3px]"
                         role="progressbar"
                         aria-valuenow={Math.round(barWidth)}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-label={`${cat.categoryName}: ${cat.percentageUsed}%`}
                       >
-                        {Array.from({ length: 24 }).map((_, idx) => {
-                          const filled = idx < Math.round((barWidth / 100) * 24);
+                        {Array.from({ length: 36 }).map((_, idx) => {
+                          const filled = idx < Math.round((barWidth / 100) * 36);
                           const fillColor = isOverBudget
                             ? 'bg-[#BE123C]'
                             : cat.percentageUsed > 80
@@ -767,7 +767,7 @@ export default function BudgetsPage() {
                           return (
                             <span
                               key={idx}
-                              className={`h-3 flex-1 max-w-[6px] rounded-full transition-colors duration-300 ${
+                              className={`h-3 rounded-full transition-colors duration-300 ${
                                 filled ? fillColor : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
                               }`}
                             />
@@ -876,7 +876,7 @@ export default function BudgetsPage() {
               {mode === 'NEW' ? (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Budget Category Name
                     </label>
                     <input
@@ -885,13 +885,13 @@ export default function BudgetsPage() {
                       value={customCategoryName}
                       onChange={(e) => setCustomCategoryName(e.target.value)}
                       required
-                      className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:text-xs"
                     />
                   </div>
 
                   {/* Color Swatch Picker */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Category Tag Color
                     </label>
                     <div className="flex items-center flex-wrap gap-2">
@@ -911,7 +911,7 @@ export default function BudgetsPage() {
 
                   {/* Preset Icon Picker */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Category Icon
                     </label>
                     <div className="grid grid-cols-5 gap-1.5">
@@ -941,7 +941,7 @@ export default function BudgetsPage() {
                 </>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Select Existing Category
                   </label>
                   <select
@@ -960,7 +960,7 @@ export default function BudgetsPage() {
 
               {/* Planned Amount */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Monthly Planned Amount (MMK)
                 </label>
                 <input
