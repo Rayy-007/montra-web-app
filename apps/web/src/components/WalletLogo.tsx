@@ -179,8 +179,8 @@ export const WalletLogo: React.FC<WalletLogoProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center justify-center flex-shrink-0 ${s.box} ${className}`}
-      style={{ backgroundColor: `${resolvedColor}14`, color: resolvedColor }}
+      className={`inline-flex items-center justify-center flex-shrink-0 text-white ${s.box} ${className}`}
+      style={{ backgroundColor: resolvedColor }}
     >
       <FallbackIcon className={s.glyph} />
     </span>
