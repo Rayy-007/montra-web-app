@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { normalizeLegacyColor } from '../lib/colorPalette';
 import {
   Heart,
   GraduationCap,
@@ -114,15 +115,15 @@ export function CategoryBadge({
   color?: string | null;
   size?: 'xs' | 'sm';
 }) {
-  const hex = color || '#64748B';
+  const hex = normalizeLegacyColor(color, '#475569');
   return (
     <span
       className={`inline-flex items-center space-x-1.5 font-semibold rounded-lg border ${
         size === 'xs' ? 'text-[11px] px-2 py-0.5' : 'text-xs px-2.5 py-1'
       }`}
       style={{
-        backgroundColor: `${hex}1A`,
-        borderColor: `${hex}40`,
+        backgroundColor: `${hex}14`,
+        borderColor: `${hex}30`,
         color: hex,
       }}
     >

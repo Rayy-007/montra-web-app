@@ -13,6 +13,8 @@ import {
   Sparkles,
   Briefcase,
 } from 'lucide-react';
+import { BRAND_PRESET_COLORS, normalizeLegacyColor } from '../lib/colorPalette';
+import { WalletLogo, MYANMAR_WALLET_LOGOS, resolveMyanmarLogoId } from './WalletLogo';
 
 const WALLET_ICON_MAP: Record<
   string,
@@ -30,18 +32,8 @@ const WALLET_ICON_MAP: Record<
   Briefcase,
 };
 
-export const WALLET_COLOR_PRESETS = [
-  '#0284C7', // Sky Cyan
-  '#7C3AED', // Violet
-  '#4F46E5', // Indigo
-  '#D97706', // Amber
-  '#10B981', // Emerald
-  '#EC4899', // Pink
-  '#F43F5E', // Rose
-  '#0D9488', // Teal
-  '#3B82F6', // Blue
-  '#475569', // Slate
-];
+export const WALLET_COLOR_PRESETS = [...BRAND_PRESET_COLORS];
+export { MYANMAR_WALLET_LOGOS, resolveMyanmarLogoId, WalletLogo };
 
 export const WALLET_ICON_PRESETS = [
   { id: 'Banknote', label: 'Cash' },
@@ -59,13 +51,13 @@ export const WALLET_ICON_PRESETS = [
 export function getDefaultWalletColor(type?: string | null): string {
   switch (type) {
     case 'MOBILE_WALLET':
-      return '#7C3AED';
+      return '#3B49DF';
     case 'BANK':
-      return '#4F46E5';
+      return '#27348B';
     case 'SAVINGS':
-      return '#D97706';
+      return '#0F766E';
     default:
-      return '#0284C7';
+      return '#080E49';
   }
 }
 
@@ -87,7 +79,7 @@ export function getWalletVisual(
   customColor?: string | null,
   customIcon?: string | null
 ) {
-  const color = customColor || getDefaultWalletColor(type);
+  const color = customColor ? normalizeLegacyColor(customColor, getDefaultWalletColor(type)) : getDefaultWalletColor(type);
   const iconKey = customIcon || getDefaultWalletIcon(type);
   const Icon = WALLET_ICON_MAP[iconKey] || Banknote;
 
@@ -110,20 +102,20 @@ export function WalletBadge({
   icon?: string | null;
   size?: 'xs' | 'sm';
 }) {
-  const { Icon, color } = getWalletVisual(type, customColor, customIcon);
   return (
     <span
-      className={`inline-flex items-center space-x-1.5 font-bold rounded-lg border ${
-        size === 'xs' ? 'text-[11px] px-2 py-0.5' : 'text-xs px-2.5 py-1'
+      className={`inline-flex items-center space-x-1.5 font-semibold rounded-lg border border-[#E7E9F2] dark:border-[#1C2242] bg-[#F6F7FB] dark:bg-[#141936] text-[#080E49] dark:text-slate-200 ${
+        size === 'xs' ? 'text-[11px] pl-1 pr-2 py-0.5' : 'text-xs pl-1.5 pr-2.5 py-1'
       }`}
-      style={{
-        backgroundColor: `${color}15`,
-        borderColor: `${color}38`,
-        color,
-      }}
     >
-      <Icon className={size === 'xs' ? 'w-3 h-3 flex-shrink-0' : 'w-3.5 h-3.5 flex-shrink-0'} />
-      <span>{name || 'Wallet'}</span>
+      <WalletLogo
+        name={name}
+        type={type}
+        icon={customIcon}
+        color={customColor}
+        size="xs"
+      />
+      <span className="truncate max-w-[130px]">{name || 'Wallet'}</span>
     </span>
   );
 }

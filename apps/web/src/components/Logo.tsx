@@ -12,101 +12,62 @@ interface LogoProps {
 }
 
 export const Logo: React.FC<LogoProps> = ({
-  size = 36,
+  size = 34,
   className = '',
   withText = false,
   textClassName = '',
   href,
 }) => {
+  const reactId = React.useId();
+  const gradId = `montraStemGrad-${reactId.replace(/:/g, '')}`;
+
   const logoIcon = (
     <div
       style={{ width: size, height: size }}
-      className={`relative flex-shrink-0 rounded-xl overflow-hidden shadow-md shadow-sky-500/25 transition-transform duration-200 hover:scale-105 ${className}`}
+      className={`relative flex-shrink-0 rounded-full overflow-hidden transition-transform duration-200 hover:scale-105 ${className}`}
     >
       <svg
-        viewBox="0 0 512 512"
+        viewBox="0 0 128 128"
         width="100%"
         height="100%"
         xmlns="http://www.w3.org/2000/svg"
         className="w-full h-full"
+        aria-hidden="true"
       >
         <defs>
-          <linearGradient id="logoBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#0369a1" />
-            <stop offset="50%" stopColor="#0ea5e9" />
-            <stop offset="100%" stopColor="#2563eb" />
-          </linearGradient>
-
-          <linearGradient id="logoInnerGlow" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
-
-          <linearGradient id="logoMGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#f0f9ff" />
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#8A96FF" />
+            <stop offset="100%" stopColor="#4654DF" />
           </linearGradient>
         </defs>
 
-        {/* Squircle Background */}
-        <rect width="512" height="512" rx="128" fill="url(#logoBgGrad)" />
-        <rect
-          width="504"
-          height="504"
-          x="4"
-          y="4"
-          rx="124"
+        {/* Circular Deep Navy Emblem */}
+        <circle cx="64" cy="64" r="61" fill="#080E49" />
+        <circle
+          cx="64"
+          cy="64"
+          r="59.5"
           fill="none"
-          stroke="url(#logoInnerGlow)"
-          strokeWidth="8"
-          opacity="0.6"
+          stroke="#5B6CF9"
+          strokeOpacity="0.26"
+          strokeWidth="2.5"
         />
 
-        {/* Subtle decorative curves */}
-        <path
-          d="M64 380 Q 180 320 256 360 T 448 310"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="4"
-          strokeOpacity="0.15"
-          strokeLinecap="round"
-        />
-
-        {/* Montra 'M' Glyph */}
-        <path
-          d="M120 376 V196 C120 180 134 168 150 168 C160 168 170 174 176 182 L256 288 L336 182 C342 174 352 168 362 168 C378 168 392 180 392 196 V376 C392 388 382 398 370 398 C358 398 348 388 348 376 V240 L278 334 C268 348 244 348 234 334 L164 240 V376 C164 388 154 398 142 398 C130 398 120 388 120 376 Z"
-          fill="url(#logoMGrad)"
-        />
-
-        {/* Radiant Sparkle Star at Top Right */}
-        <g transform="translate(372, 108)">
-          <path
-            d="M0 -42 C1 -12 12 -1 42 0 C12 1 1 12 0 42 C-1 12 -12 1 -42 0 C-12 -1 -1 -12 0 -42 Z"
-            fill="#fef08a"
-            opacity="0.95"
-          />
-          <circle cx="0" cy="0" r="8" fill="#ffffff" />
-        </g>
-
-        {/* Micro Sparkle Accent */}
-        <g transform="translate(108, 140) scale(0.45)">
-          <path
-            d="M0 -36 C1 -10 10 -1 36 0 C10 1 1 10 0 36 C-1 10 -10 1 -36 0 C-10 -1 -1 -10 0 -36 Z"
-            fill="#bae6fd"
-            opacity="0.85"
-          />
-        </g>
+        {/* Minimal 3-Pillar Geometric Pulse / Balance Mark (Distinct from Gmail) */}
+        <rect x="30" y="56" width="16" height="34" rx="8" fill="#FFFFFF" fillOpacity="0.96" />
+        <rect x="56" y="34" width="16" height="56" rx="8" fill={`url(#${gradId})`} />
+        <rect x="82" y="46" width="16" height="44" rx="8" fill="#FFFFFF" fillOpacity="0.96" />
       </svg>
     </div>
   );
 
   const content = (
-    <div className="flex items-center space-x-2.5">
+    <div className="flex items-center space-x-2.5 min-w-0">
       {logoIcon}
       {withText && (
         <span
-          className={`font-black tracking-tight bg-gradient-to-r from-sky-700 via-sky-500 to-blue-600 dark:from-sky-300 dark:via-sky-400 dark:to-blue-400 bg-clip-text text-transparent ${
-            textClassName || 'text-xl'
+          className={`font-extrabold tracking-tight text-[#080E49] dark:text-white truncate ${
+            textClassName || 'text-lg'
           }`}
         >
           Montra
@@ -117,7 +78,7 @@ export const Logo: React.FC<LogoProps> = ({
 
   if (href) {
     return (
-      <Link href={href} className="inline-flex items-center">
+      <Link href={href} className="inline-flex items-center min-w-0">
         {content}
       </Link>
     );
@@ -125,4 +86,3 @@ export const Logo: React.FC<LogoProps> = ({
 
   return content;
 };
-

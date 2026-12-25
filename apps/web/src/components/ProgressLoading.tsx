@@ -30,39 +30,34 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  const skyTheme = {
-    bar: 'from-sky-500 to-blue-500',
-    badge: 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
-    icon: 'text-sky-600 dark:text-sky-400',
-    track: 'bg-sky-100/70 dark:bg-sky-950/40',
+  const navyTheme = {
+    bar: 'bg-[#080E49] dark:bg-[#3B49DF]',
+    badge: 'bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border-[#E7E9F2] dark:border-[#1C2242]',
+    icon: 'text-[#080E49] dark:text-[#8D9AFA]',
+    track: 'bg-[#ECEEF6] dark:bg-[#1C2242]',
   };
 
   const themeStyles = {
-    sky: skyTheme,
-    emerald: skyTheme,
-    indigo: {
-      bar: 'from-indigo-500 to-blue-400',
-      badge: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800',
-      icon: 'text-indigo-600 dark:text-indigo-400',
-      track: 'bg-indigo-100/60 dark:bg-indigo-950/40',
-    },
+    sky: navyTheme,
+    emerald: navyTheme,
+    indigo: navyTheme,
     rose: {
-      bar: 'from-rose-500 to-pink-400',
-      badge: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800',
-      icon: 'text-rose-600 dark:text-rose-400',
+      bar: 'bg-[#BE123C] dark:bg-rose-500',
+      badge: 'bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-400 border-rose-200 dark:border-rose-800',
+      icon: 'text-[#BE123C] dark:text-rose-400',
       track: 'bg-rose-100/60 dark:bg-rose-950/40',
     },
     amber: {
-      bar: 'from-amber-500 to-orange-400',
-      badge: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
-      icon: 'text-amber-600 dark:text-amber-400',
+      bar: 'bg-[#B45309] dark:bg-amber-500',
+      badge: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400 border-amber-200 dark:border-amber-800',
+      icon: 'text-[#B45309] dark:text-amber-400',
       track: 'bg-amber-100/60 dark:bg-amber-950/40',
     },
     teal: {
-      bar: 'from-cyan-500 to-sky-500',
-      badge: 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
-      icon: 'text-cyan-600 dark:text-cyan-400',
-      track: 'bg-cyan-100/60 dark:bg-cyan-950/40',
+      bar: 'bg-[#0F766E] dark:bg-teal-500',
+      badge: 'bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300 border-teal-200 dark:border-teal-800',
+      icon: 'text-[#0F766E] dark:text-teal-400',
+      track: 'bg-teal-100/60 dark:bg-teal-950/40',
     },
   }[theme];
 
@@ -72,24 +67,24 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
         compact ? 'py-6 px-4' : 'py-14 px-6'
       } animate-fade-in`}
     >
-      <div className="w-full max-w-sm space-y-3.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm text-center">
+      <div className="w-full max-w-sm space-y-3.5 bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] text-center">
         {/* Header Icon & Message */}
         <div className="flex items-center justify-center space-x-2">
           <Loader2 className={`w-4 h-4 animate-spin ${themeStyles.icon}`} />
-          <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <span className="text-xs sm:text-sm font-semibold text-[#080E49] dark:text-slate-200">
             {message}
           </span>
           <span
-            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${themeStyles.badge}`}
+            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums ${themeStyles.badge}`}
           >
             {Math.min(progress, 99)}%
           </span>
         </div>
 
         {/* Progress Bar Track */}
-        <div className={`w-full h-2.5 rounded-full overflow-hidden ${themeStyles.track}`}>
+        <div className={`w-full h-2 rounded-full overflow-hidden ${themeStyles.track}`}>
           <div
-            className={`h-full rounded-full bg-gradient-to-r ${themeStyles.bar} transition-all duration-300 ease-out shadow-sm`}
+            className={`h-full rounded-full ${themeStyles.bar} transition-all duration-300 ease-out`}
             style={{ width: `${progress}%` }}
           />
         </div>

@@ -139,20 +139,20 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     ? createPortal(
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4"
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)' }}
+          style={{ backgroundColor: 'rgba(5, 7, 20, 0.65)', backdropFilter: 'blur(4px)' }}
           onClick={(e) => {
             if (e.target === e.currentTarget && !loading) onClose();
           }}
         >
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-lg max-h-[92vh] overflow-y-auto animate-modal-slide">
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] w-full max-w-lg max-h-[92vh] overflow-y-auto animate-modal-slide">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-sky-50/70 dark:bg-sky-950/30">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E9F2] dark:border-[#1C2242] bg-[#F6F7FB] dark:bg-[#141936]">
               <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/60 flex items-center justify-center text-sky-600 dark:text-sky-400">
+                <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-[#080E49] dark:text-[#8D9AFA]">
                   <ArrowLeftRight className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-base font-bold text-[#080E49] dark:text-slate-100">
                     Move Money Between Wallets
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -176,7 +176,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 </p>
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-sm font-semibold"
+                  className="px-4 py-2 bg-[#080E49] dark:bg-[#3B49DF] text-white rounded-full text-sm font-semibold"
                 >
                   Close
                 </button>
@@ -184,7 +184,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             ) : (
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
                 {error && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs font-semibold text-[#BE123C] dark:text-rose-400">
                     {error}
                   </div>
                 )}
@@ -192,16 +192,16 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 {/* From -> To Selectors */}
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-end">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       From Wallet
                     </label>
                     <select
                       value={fromAccountId}
                       onChange={(e) => setFromAccountId(e.target.value)}
-                      className="w-full text-sm font-semibold px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      className="w-full text-sm font-semibold px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none"
                     >
                       {accounts.map((acc) => (
-                        <option key={acc.id} value={acc.id} className="dark:bg-slate-900">
+                        <option key={acc.id} value={acc.id} className="dark:bg-[#0B0F26]">
                           {acc.name} ({formatMMK(acc.balance)})
                         </option>
                       ))}
@@ -216,22 +216,22 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       setToAccountId(prevFrom);
                     }}
                     title="Swap From & To wallets"
-                    className="flex items-center justify-center w-full sm:w-9 h-9 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-slate-500 hover:text-sky-600 transition-colors"
+                    className="flex items-center justify-center w-full sm:w-9 h-9 sm:h-10 rounded-xl bg-[#F6F7FB] dark:bg-[#141936] hover:bg-[#F3F4FF] dark:hover:bg-[#1C2242] text-slate-500 hover:text-[#080E49] dark:hover:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#1C2242] transition-colors"
                   >
                     <ArrowLeftRight className="w-4 h-4" />
                   </button>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       To Wallet
                     </label>
                     <select
                       value={toAccountId}
                       onChange={(e) => setToAccountId(e.target.value)}
-                      className="w-full text-sm font-semibold px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      className="w-full text-sm font-semibold px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none"
                     >
                       {accounts.map((acc) => (
-                        <option key={acc.id} value={acc.id} className="dark:bg-slate-900">
+                        <option key={acc.id} value={acc.id} className="dark:bg-[#0B0F26]">
                           {acc.name} ({formatMMK(acc.balance)})
                         </option>
                       ))}
@@ -241,7 +241,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                 {/* Amount with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Amount (MMK)
                   </label>
                   <div className="relative">
@@ -252,15 +252,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       onChange={(e) => setAmount(e.target.value)}
                       required
                       min="1"
-                      className="w-full text-2xl font-black px-3.5 py-2.5 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      className="w-full text-2xl font-black tabular-nums px-3.5 py-2.5 pr-14 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 dark:text-slate-500">
                       Kyat
                     </span>
                   </div>
                   {parsedAmount > 0 && (
-                    <div className="mt-1.5 space-y-1 px-0.5">
-                      <p className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                    <div className="mt-1.5 space-y-1 px-0.5 tabular-nums">
+                      <p className="text-xs font-bold text-[#080E49] dark:text-[#8D9AFA]">
                         {formatMMK(parsedAmount)}
                       </p>
                       {fromAccount && toAccount && (
@@ -279,7 +279,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                 {/* Purpose / Quick Tags */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Why Are You Moving This?
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -293,8 +293,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           onClick={() => setTransferTag(tag.id)}
                           className={`p-2 rounded-xl border text-left transition-all flex items-center space-x-2 ${
                             active
-                              ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/30'
-                              : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? 'bg-[#F3F4FF] dark:bg-[#141936] border-[#080E49] dark:border-[#5B6CF9] text-[#080E49] dark:text-[#8D9AFA]'
+                              : 'bg-[#F6F7FB] dark:bg-[#141936]/50 border-[#E7E9F2] dark:border-[#1C2242] text-slate-600 dark:text-slate-300 hover:bg-[#ECEEF6] dark:hover:bg-[#141936]'
                           }`}
                         >
                           <TagIcon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -307,9 +307,9 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                 {isBankTopUp && (
                   <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-start space-x-2">
-                    <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                    <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#B45309] dark:text-amber-400" />
                     <span>
-                      <strong>Bank Top-Up Notice:</strong> Moving money from Main Bank ({fromAccount?.name}) to Daily Use ({toAccount?.name}). Home and Budgets will show this extra money taken from bank so you stay on track.
+                      <strong>Bank Top-Up Notice:</strong> Moving money from Main Bank ({fromAccount?.name}) to Daily Use ({toAccount?.name}). Wallets and Budgets will show this extra money taken from bank so you stay on track.
                     </span>
                   </div>
                 )}
@@ -317,7 +317,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 {/* Date & Optional Note */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Date &amp; Time
                     </label>
                     <input
@@ -325,11 +325,11 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
-                      className="w-full text-sm px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Note (Optional)
                     </label>
                     <input
@@ -337,14 +337,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       placeholder="e.g. Mom needed KPay"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full text-sm px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Simple accounting note */}
-                <div className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/60">
-                  <Info className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
+                <div className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-slate-400 bg-[#F6F7FB] dark:bg-[#141936] px-3 py-2 rounded-xl border border-[#E7E9F2] dark:border-[#1C2242]">
+                  <Info className="w-3.5 h-3.5 text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0" />
                   <span>This only moves money between your wallets. It is NOT counted as an Expense or Income.</span>
                 </div>
 
@@ -353,14 +353,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     type="button"
                     onClick={onClose}
                     disabled={loading}
-                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-[#F6F7FB] dark:bg-[#141936] hover:bg-[#ECEEF6] dark:hover:bg-[#1C2242] rounded-full transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-md shadow-sky-600/20 transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
+                    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] rounded-full transition-colors disabled:opacity-50 flex items-center justify-center space-x-2"
                   >
                     {loading ? (
                       <span>Saving...</span>

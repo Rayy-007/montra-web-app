@@ -101,7 +101,7 @@ export function InfoTooltip({ content, className = '' }: InfoTooltipProps) {
           ref={tooltipRef}
           role="tooltip"
           style={{ top: coords.top, left: coords.left, maxWidth: 'calc(100vw - 24px)' }}
-          className="fixed z-[99999] w-64 sm:w-72 p-2.5 sm:p-3 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-slate-100 dark:text-slate-200 text-xs rounded-xl shadow-2xl border border-slate-700/60 dark:border-slate-700 leading-relaxed pointer-events-none font-normal animate-fade-in"
+          className="fixed z-[99999] w-64 sm:w-72 p-2.5 sm:p-3 bg-[#080E49] dark:bg-[#141936] text-white dark:text-slate-100 text-xs rounded-xl shadow-2xl border border-[#1C2242] leading-relaxed pointer-events-none font-normal animate-fade-in"
         >
           {content}
         </div>,

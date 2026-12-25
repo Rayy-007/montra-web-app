@@ -189,7 +189,7 @@ router.post('/custom', async (req: AuthRequest, res: Response) => {
           userId,
           name: trimmedName,
           type: 'EXPENSE',
-          color: color || '#10b981',
+          color: color || '#3B49DF',
           icon: icon || 'Tag'
         }
       });
