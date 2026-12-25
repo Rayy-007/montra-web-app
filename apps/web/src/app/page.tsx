@@ -1,17 +1,21 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus,
+  ArrowUp,
+  ArrowDown,
   ArrowUpRight,
-  ArrowDownRight,
   ArrowLeftRight,
   Download,
   ChevronRight,
   Receipt,
   Target,
   RotateCw,
+  Eye,
+  EyeOff,
+  MoreHorizontal,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -19,6 +23,9 @@ import {
   Area,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -86,6 +93,17 @@ function formatCompactAxis(val: number): string {
   if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   if (Math.abs(val) >= 1_000) return `${Math.round(val / 1_000)}k`;
   return String(val);
+}
+
+function formatCompactMMK(val: number): string {
+  const abs = Math.abs(val);
+  if (abs >= 1_000_000) return `${(val / 1_000_000).toFixed(2).replace(/\.00$/, '')}M`;
+  if (abs >= 100_000) return `${Math.round(val / 1_000)}k`;
+  return new Intl.NumberFormat('en-US').format(Math.round(val));
+}
+
+function formatPlainAmount(val: number): string {
+  return new Intl.NumberFormat('en-US').format(Math.round(val));
 }
 
 type MetricKind = 'balance' | 'income' | 'expense' | 'savings';
@@ -247,7 +265,7 @@ function DeltaPill({
 
   const suffixText =
     delta.direction === 'up'
-      ? 'more than last month'
+      ? 'higher than last month'
       : 'less than last month';
 
   return (
@@ -275,6 +293,8 @@ export default function DashboardPage() {
   const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
+  const [isOverflowOpen, setIsOverflowOpen] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
 
   const [timelineMode, setTimelineMode] = useState<TimelineMode>('CUMULATIVE');
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
@@ -284,6 +304,42 @@ export default function DashboardPage() {
   const [budgetCategories, setBudgetCategories] = useState<BudgetCategoryPreview[]>([]);
   const [chartLoading, setChartLoading] = useState(false);
   const [greeting, setGreeting] = useState(() => getGreetingForHour(new Date().getHours()));
+
+  const overflowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('montra-hide-balance') === 'true') {
+        setHideBalance(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleHideBalance = () => {
+    setHideBalance((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('montra-hide-balance', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (overflowRef.current && !overflowRef.current.contains(e.target as Node)) {
+        setIsOverflowOpen(false);
+      }
+    };
+    if (isOverflowOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOverflowOpen]);
 
   useEffect(() => {
     const update = () => setGreeting(getGreetingForHour(new Date().getHours()));
@@ -335,6 +391,13 @@ export default function DashboardPage() {
     loadDashboardExtras();
   }, [loadDashboardExtras]);
 
+  // Listen for global quick-add updates triggered from the mobile bottom bar '+' button
+  useEffect(() => {
+    const handleGlobalUpdate = () => loadDashboardExtras();
+    window.addEventListener('montra:data-updated', handleGlobalUpdate);
+    return () => window.removeEventListener('montra:data-updated', handleGlobalUpdate);
+  }, [loadDashboardExtras]);
+
   const handleMutationSuccess = () => {
     refreshData();
     loadDashboardExtras();
@@ -383,7 +446,6 @@ export default function DashboardPage() {
       };
     });
 
-    const maxExpense = Math.max(running, ...dailySeries.map((d) => d.expense), 0);
     const daysCount = Math.max(dailySeries.length, 30);
     const safeLimit = budgetLimit > 0 ? budgetLimit / daysCount : 0;
     const computedYMax =
@@ -419,6 +481,19 @@ export default function DashboardPage() {
     }));
   }, [budgetCategories, insights?.categoryBreakdown]);
 
+  // Normalized positive donut slices for mobile combined Budget & Goals card
+  const mobileDonutData = useMemo(() => {
+    const items = budgetDonutItems
+      .filter((item) => item.value > 0)
+      .map((item) => ({
+        ...item,
+        normalizedColor: normalizeLegacyColor(item.color, '#3B49DF'),
+      }))
+      .sort((a, b) => b.value - a.value);
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    return { items, total };
+  }, [budgetDonutItems]);
+
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -446,12 +521,254 @@ export default function DashboardPage() {
 
   const lineStrokeColor = isOverBudget ? '#BE123C' : '#3B49DF';
   const hasPlannedBudget = budgetCategories.some((c) => Number(c.plannedAmount) > 0);
+  const mobileChartData =
+    mobileDonutData.items.length > 0
+      ? mobileDonutData.items
+      : [{ id: '__empty__', name: 'Empty', value: 1, normalizedColor: '#ECEEF6' }];
+
+  const getTransactionRoute = (type?: string) => {
+    if (type === 'INCOME') return '/incomes';
+    if (type === 'TRANSFER') return '/wallets';
+    return '/expenses';
+  };
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Greeting & Compact Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start justify-between gap-2">
+    <div className="space-y-4 md:space-y-5 animate-fade-in">
+      {/* ================================================================= */}
+      {/* MOBILE-ONLY HERO: Centered Balance + Pill Action Row + 2 KPI Pair */}
+      {/* ================================================================= */}
+      <div className="md:hidden space-y-5 pt-1">
+        {/* 2. Centered Hero Balance Block (with Greeting above Total balance) */}
+        <div className="text-center space-y-2 px-1">
+          <p className="text-sm font-bold text-[#080E49] dark:text-slate-100">
+            {greeting}, {user.name}!
+          </p>
+          <div className="inline-flex items-center justify-center space-x-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
+            <span>Total balance</span>
+            <button
+              type="button"
+              onClick={toggleHideBalance}
+              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+              className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+            >
+              {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <div className="flex items-baseline justify-center gap-1.5 leading-none">
+            <span className="text-[36px] font-black tracking-tight text-[#080E49] dark:text-white tabular-nums">
+              {hideBalance ? '••••••' : formatPlainAmount(totalBalance)}
+            </span>
+            <span className="text-sm font-bold text-slate-400 dark:text-slate-500">
+              MMK
+            </span>
+          </div>
+
+          {/* Single inline comparison line */}
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {balanceDelta.isTextOnly || balanceDelta.pct === null ? (
+              <span>{balanceDelta.label}</span>
+            ) : (
+              <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                <span
+                  className={`font-bold tabular-nums ${
+                    balanceDelta.direction === 'up'
+                      ? 'text-[#0F766E] dark:text-teal-400'
+                      : 'text-[#BE123C] dark:text-rose-400'
+                  }`}
+                >
+                  {balanceDelta.direction === 'up' ? '↑' : '↓'} {balanceDelta.label}
+                </span>
+                <span>
+                  {balanceDelta.direction === 'up'
+                    ? 'higher than last month'
+                    : 'less than last month'}
+                </span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Quick Action Row (2 pills + circular ... overflow menu) */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsExpenseModalOpen(true)}
+            className="flex-1 h-12 px-3 rounded-full bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold text-[13px] flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap"
+          >
+            <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center flex-shrink-0">
+              <ArrowUp className="w-3 h-3 text-[#080E49] dark:text-[#3B49DF] stroke-[2.75]" />
+            </span>
+            <span>Add Expense</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsIncomeModalOpen(true)}
+            className="flex-1 h-12 px-3 rounded-full bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-100 border border-[#E7E9F2] dark:border-[#1C2242] font-semibold text-[13px] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap"
+          >
+            <span className="w-5 h-5 rounded-full bg-[#080E49] dark:bg-[#0F766E] flex items-center justify-center flex-shrink-0">
+              <ArrowDown className="w-3 h-3 text-white stroke-[2.75]" />
+            </span>
+            <span>Add Income</span>
+          </button>
+
+          <div className="relative flex-shrink-0" ref={overflowRef}>
+            <button
+              type="button"
+              onClick={() => setIsOverflowOpen((prev) => !prev)}
+              aria-label="More actions"
+              aria-expanded={isOverflowOpen}
+              className="w-12 h-12 rounded-full bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[#080E49] dark:text-slate-200 flex items-center justify-center active:scale-95 transition-all"
+            >
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+
+            {isOverflowOpen && (
+              <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-[#0B0F26] rounded-3xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-1.5 z-40 animate-modal-slide">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOverflowOpen(false);
+                    setIsTransferModalOpen(true);
+                  }}
+                  className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl text-xs font-semibold text-[#080E49] dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors"
+                >
+                  <ArrowLeftRight className="w-4 h-4 text-slate-400" />
+                  <span>Move</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOverflowOpen(false);
+                    setIsSummaryModalOpen(true);
+                  }}
+                  className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl text-xs font-semibold text-[#080E49] dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors"
+                >
+                  <Download className="w-4 h-4 text-slate-400" />
+                  <span>Download Summary</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOverflowOpen(false);
+                    handleMutationSuccess();
+                  }}
+                  disabled={loading || chartLoading}
+                  className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl text-xs font-semibold text-[#080E49] dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors disabled:opacity-50"
+                >
+                  <RotateCw
+                    className={`w-4 h-4 text-slate-400 ${
+                      loading || chartLoading ? 'animate-spin' : ''
+                    }`}
+                  />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 4. Expense / Income Equal Side-by-Side Cards */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Expense (Left) */}
+          <button
+            type="button"
+            onClick={() => router.push('/expenses')}
+            className="text-left bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 flex flex-col justify-between min-h-[118px] active:scale-[0.98] transition-all"
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Expense
+              </span>
+              <span className="w-6 h-6 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-slate-400">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+
+            <div className="mt-2.5 space-y-1.5">
+              <div className="flex items-baseline gap-1 min-w-0 leading-tight">
+                <span className="text-[18px] font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums truncate">
+                  {hideBalance ? '••••' : formatPlainAmount(totalExpense)}
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400 flex-shrink-0">
+                  MMK
+                </span>
+              </div>
+
+              {isOverBudget ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300 text-[10px] font-bold tabular-nums leading-tight max-w-full truncate">
+                  Over by {formatMMK(budgetOverrun)}
+                </span>
+              ) : budgetLimit > 0 ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] text-[10px] font-bold tabular-nums">
+                  {budgetUsedPct}% of limit
+                </span>
+              ) : (
+                <span className="block text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
+                  {expenseDelta.isTextOnly || expenseDelta.pct === null
+                    ? expenseDelta.label
+                    : `${expenseDelta.direction === 'up' ? '↑' : '↓'} ${expenseDelta.label} vs last mo`}
+                </span>
+              )}
+            </div>
+          </button>
+
+          {/* Income (Right) */}
+          <button
+            type="button"
+            onClick={() => router.push('/incomes')}
+            className="text-left bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 flex flex-col justify-between min-h-[118px] active:scale-[0.98] transition-all"
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Income
+              </span>
+              <span className="w-6 h-6 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-slate-400">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+
+            <div className="mt-2.5 space-y-1.5">
+              <div className="flex items-baseline gap-1 min-w-0 leading-tight">
+                <span className="text-[18px] font-black text-[#0F766E] dark:text-teal-400 tracking-tight tabular-nums truncate">
+                  {hideBalance ? '••••' : formatPlainAmount(totalIncome)}
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400 flex-shrink-0">
+                  MMK
+                </span>
+              </div>
+
+              {totalIncome === 0 ? (
+                <span className="block text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
+                  No income recorded yet
+                </span>
+              ) : incomeDelta.isTextOnly || incomeDelta.pct === null ? (
+                <span className="block text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
+                  {incomeDelta.label}
+                </span>
+              ) : (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                    incomeDelta.direction === 'up'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-teal-300'
+                      : 'bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-300'
+                  }`}
+                >
+                  {incomeDelta.direction === 'up' ? '↑' : '↓'} {incomeDelta.label} vs last mo
+                </span>
+              )}
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* ================================================================= */}
+      {/* DESKTOP-ONLY: Greeting + Actions + 4 KPI Cards (Unchanged V1)     */}
+      {/* ================================================================= */}
+      <div className="hidden md:block space-y-5">
+        {/* Greeting & Compact Actions Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
               {greeting}, {user.name}!
@@ -460,173 +777,164 @@ export default function DashboardPage() {
               Your {currentMonthName} {year} finances at a glance.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleMutationSuccess}
-            disabled={loading || chartLoading}
-            title="Refresh dashboard"
-            aria-label="Refresh dashboard"
-            className="sm:hidden p-2 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 rounded-full transition-colors flex items-center justify-center flex-shrink-0 disabled:opacity-50"
-          >
-            <RotateCw className={`w-4 h-4 ${loading || chartLoading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
 
-        {/* Mobile: 2 clean buttons side-by-side; Desktop: Refresh first + full compact row */}
-        <div className="grid grid-cols-2 sm:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleMutationSuccess}
-            disabled={loading || chartLoading}
-            title="Refresh dashboard"
-            aria-label="Refresh dashboard"
-            className="hidden sm:inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${loading || chartLoading ? 'animate-spin' : ''}`} />
-            <span>{loading || chartLoading ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsExpenseModalOpen(true)}
-            className="py-2.5 sm:py-2 px-3.5 bg-[#BE123C] hover:bg-[#9F1239] text-white font-semibold rounded-full text-xs sm:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            <span>Add Expense</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsIncomeModalOpen(true)}
-            className="py-2.5 sm:py-2 px-3.5 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-xs sm:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            <span>Add Income</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsTransferModalOpen(true)}
-            className="hidden sm:inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 whitespace-nowrap"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>Move</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsSummaryModalOpen(true)}
-            title="Download Monthly Summary PDF"
-            className="hidden sm:inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>PDF</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4 Crisp Bordered KPI Cards (Matching FinSet Reference) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Total Balance */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center space-x-1 text-sm font-medium text-slate-600 dark:text-slate-400">
-              <span>Total balance</span>
-              <InfoTooltip content="Includes Daily Wallets, Main Bank reserve, and Saved Goal money." />
-            </div>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => router.push('/wallets')}
-              aria-label="Open Wallet"
-              className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+              onClick={handleMutationSuccess}
+              disabled={loading || chartLoading}
+              title="Refresh dashboard"
+              aria-label="Refresh dashboard"
+              className="inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
             >
-              <ArrowUpRight className="w-4 h-4" />
+              <RotateCw className={`w-3.5 h-3.5 ${loading || chartLoading ? 'animate-spin' : ''}`} />
+              <span>{loading || chartLoading ? 'Refreshing...' : 'Refresh'}</span>
             </button>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
-              {formatMMK(totalBalance)}
-            </div>
-            <DeltaPill delta={balanceDelta} goodWhenUp />
+
+            <button
+              type="button"
+              onClick={() => setIsExpenseModalOpen(true)}
+              className="py-2 px-3.5 bg-[#BE123C] hover:bg-[#9F1239] text-white font-semibold rounded-full text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Add Expense</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsIncomeModalOpen(true)}
+              className="py-2 px-3.5 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span>Add Income</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsTransferModalOpen(true)}
+              className="inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 whitespace-nowrap"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Move</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsSummaryModalOpen(true)}
+              title="Download Monthly Summary PDF"
+              className="inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>PDF</span>
+            </button>
           </div>
         </div>
 
-        {/* Income */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              Income
-            </span>
-            <button
-              type="button"
-              onClick={() => router.push('/incomes')}
-              aria-label="Open Income"
-              className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#0F766E] dark:text-teal-400 tracking-tight tabular-nums leading-tight">
-              {formatMMK(totalIncome)}
+        {/* 4 Crisp Bordered KPI Cards (Matching FinSet Reference) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* Total Balance */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-1 text-sm font-medium text-slate-600 dark:text-slate-400">
+                <span>Total balance</span>
+                <InfoTooltip content="Includes Daily Wallets, Main Bank reserve, and Saved Goal money." />
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push('/wallets')}
+                aria-label="Open Wallet"
+                className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
             </div>
-            <DeltaPill delta={incomeDelta} goodWhenUp />
+            <div className="mt-3">
+              <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
+                {formatMMK(totalBalance)}
+              </div>
+              <DeltaPill delta={balanceDelta} goodWhenUp />
+            </div>
           </div>
-        </div>
 
-        {/* Expense */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              Expense
-            </span>
-            <button
-              type="button"
-              onClick={() => router.push('/expenses')}
-              aria-label="Open Expense"
-              className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums leading-tight">
-              {formatMMK(totalExpense)}
+          {/* Income */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                Income
+              </span>
+              <button
+                type="button"
+                onClick={() => router.push('/incomes')}
+                aria-label="Open Income"
+                className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
             </div>
-            <DeltaPill delta={expenseDelta} goodWhenUp={false} />
+            <div className="mt-3">
+              <div className="text-2xl sm:text-[26px] font-black text-[#0F766E] dark:text-teal-400 tracking-tight tabular-nums leading-tight">
+                {formatMMK(totalIncome)}
+              </div>
+              <DeltaPill delta={incomeDelta} goodWhenUp />
+            </div>
           </div>
-        </div>
 
-        {/* Total Savings */}
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              Total savings
-            </span>
-            <button
-              type="button"
-              onClick={() => router.push('/savings')}
-              aria-label="Open Goals"
-              className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
-              {formatMMK(totalSavings)}
+          {/* Expense */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                Expense
+              </span>
+              <button
+                type="button"
+                onClick={() => router.push('/expenses')}
+                aria-label="Open Expense"
+                className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
             </div>
-            <DeltaPill delta={savingsDelta} goodWhenUp />
+            <div className="mt-3">
+              <div className="text-2xl sm:text-[26px] font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums leading-tight">
+                {formatMMK(totalExpense)}
+              </div>
+              <DeltaPill delta={expenseDelta} goodWhenUp={false} />
+            </div>
+          </div>
+
+          {/* Total Savings */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                Total savings
+              </span>
+              <button
+                type="button"
+                onClick={() => router.push('/savings')}
+                aria-label="Open Goals"
+                className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
+                {formatMMK(totalSavings)}
+              </div>
+              <DeltaPill delta={savingsDelta} goodWhenUp />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main 2-Column Row: Monthly Expense vs Budget Limit Timeline + Budget Donut Ring */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      {/* ================================================================= */}
+      {/* 5. Expense Pace Card (+ Desktop Budget Donut beside it)           */}
+      {/* ================================================================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
         {/* Left: Expense vs Budget Limit Timeline */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
+        <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 flex flex-col space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
+            <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
                   Expense pace
@@ -685,7 +993,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="h-60 sm:h-64 min-h-[240px] w-full">
+          <div className="h-52 sm:h-64 min-h-[208px] sm:min-h-[240px] w-full">
             {chartLoading && dailySeries.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">
                 Loading expense timeline...
@@ -812,8 +1120,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Right: Budget Segmented Donut Card (Only Budget Donut on Dashboard per reference) */}
-        <div className="lg:col-span-5 flex">
+        {/* Desktop-Only Right: Budget Segmented Donut Card */}
+        <div className="hidden lg:flex lg:col-span-5">
           <SegmentedDonutCard
             title="Budget"
             subtitle={hasPlannedBudget ? `Planned limits for ${currentMonthName}` : `Spending share in ${currentMonthName}`}
@@ -829,10 +1137,227 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom 2-Column Row: Recent Transactions Table + Saving Goals */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left: Recent Transactions (Crisp FinSet Table Style) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col space-y-4">
+      {/* ================================================================= */}
+      {/* 6. MOBILE-ONLY: Combined Budget and Saving Goals Card             */}
+      {/* ================================================================= */}
+      <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 space-y-4">
+        {/* Budget Section */}
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
+                Budget
+              </h2>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                {hasPlannedBudget
+                  ? `Planned limits for ${currentMonthName}`
+                  : `Spending share in ${currentMonthName}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/budgets')}
+              aria-label="Open Budget"
+              className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
+            >
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-[minmax(0,1fr)_128px] gap-3 items-center">
+            {/* Compact Legend */}
+            <div className="space-y-1.5 min-w-0">
+              {mobileDonutData.items.length > 0 ? (
+                <>
+                  {mobileDonutData.items.slice(0, 4).map((item) => {
+                    const pct =
+                      mobileDonutData.total > 0
+                        ? Math.round((item.value / mobileDonutData.total) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 min-w-0"
+                      >
+                        <span className="flex items-center space-x-2 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                            style={{ backgroundColor: item.normalizedColor }}
+                          />
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                            {item.name}
+                          </span>
+                        </span>
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
+                          {pct}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {mobileDonutData.items.length > 4 && (
+                    <div className="text-[11px] text-slate-400 dark:text-slate-500 pl-4 font-medium">
+                      +{mobileDonutData.items.length - 4} more
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  No budget set for {currentMonthName} yet.
+                </p>
+              )}
+            </div>
+
+            {/* Compact Donut Ring */}
+            <div className="relative h-32 w-32 ml-auto">
+              <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
+                <span className="text-[9px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
+                  {hasPlannedBudget ? 'Total' : 'Spent'}
+                </span>
+                <span className="text-sm font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-none mt-0.5">
+                  {formatCompactMMK(hasPlannedBudget ? budgetLimit : totalExpense)}
+                </span>
+                <span className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5">
+                  MMK
+                </span>
+              </div>
+              <ResponsiveContainer width="100%" height="100%" className="relative z-10">
+                <PieChart>
+                  <Pie
+                    data={mobileChartData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius="69%"
+                    outerRadius="92%"
+                    paddingAngle={mobileDonutData.items.length > 1 ? 4 : 0}
+                    cornerRadius={mobileDonutData.items.length > 0 ? 7 : 0}
+                    stroke="none"
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    {mobileChartData.map((entry) => {
+                      const isEmpty = entry.id === '__empty__';
+                      return (
+                        <Cell
+                          key={entry.id}
+                          fill={isEmpty ? 'currentColor' : entry.normalizedColor}
+                          className={isEmpty ? 'text-[#ECEEF6] dark:text-[#1C2242]' : ''}
+                        />
+                      );
+                    })}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Hairline Divider */}
+        <div className="border-t border-[#E7E9F2] dark:border-[#1C2242]" />
+
+        {/* Saving Goals Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
+              Saving goals
+            </h2>
+            <button
+              type="button"
+              onClick={() => router.push('/savings')}
+              aria-label="Open Goals"
+              className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
+            >
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {goals.length > 0 ? (
+            <div className="space-y-3.5">
+              {goals.map((goal) => {
+                const pct =
+                  goal.progressPercent !== null
+                    ? Math.min(goal.progressPercent, 100)
+                    : 0;
+                const barColor = normalizeLegacyColor(goal.color, '#3B49DF');
+                return (
+                  <button
+                    key={goal.id}
+                    type="button"
+                    onClick={() => router.push('/savings')}
+                    className="w-full text-left space-y-1.5 group active:opacity-80 transition-opacity"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#080E49] dark:text-slate-100 truncate">
+                        {goal.name}
+                      </span>
+                      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums whitespace-nowrap">
+                        {goal.targetAmount ? (
+                          <>
+                            <span className="font-bold text-[#080E49] dark:text-slate-200 mr-1">
+                              {pct}%
+                            </span>
+                            {formatMMK(goal.targetAmount)}
+                          </>
+                        ) : (
+                          formatMMK(goal.totalSaved)
+                        )}
+                      </span>
+                    </div>
+
+                    {goal.targetAmount ? (
+                      <div
+                        className="grid w-full grid-cols-[repeat(28,minmax(0,1fr))] gap-[3px]"
+                        role="progressbar"
+                        aria-valuenow={Math.round(pct)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${goal.name}: ${pct}%`}
+                      >
+                        {Array.from({ length: 28 }).map((_, idx) => {
+                          const filled = idx < Math.round((pct / 100) * 28);
+                          return (
+                            <span
+                              key={idx}
+                              className={`h-2.5 rounded-full transition-colors duration-300 ${
+                                filled ? '' : 'bg-[#ECEEF6] dark:bg-[#1C2242]'
+                              }`}
+                              style={filled ? { backgroundColor: barColor } : undefined}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                        Saved: {formatMMK(goal.totalSaved)} (Open target)
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-5 text-center text-slate-400 dark:text-slate-500 space-y-1.5">
+              <Target className="w-6 h-6 stroke-1" />
+              <p className="text-xs">No savings goals yet.</p>
+              <button
+                type="button"
+                onClick={() => router.push('/savings')}
+                className="text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:underline"
+              >
+                Create your first goal
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ================================================================= */}
+      {/* 7. Recent Transactions (+ Desktop Saving Goals beside it)         */}
+      {/* ================================================================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
+        {/* Left: Recent Transactions */}
+        <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 flex flex-col space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
               Recent transactions
@@ -849,7 +1374,7 @@ export default function DashboardPage() {
 
           {recentTransactions.length > 0 ? (
             <>
-              {/* Desktop Minimal Table */}
+              {/* Desktop Minimal Table (Unchanged V1) */}
               <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -925,13 +1450,18 @@ export default function DashboardPage() {
                 </table>
               </div>
 
-              {/* Mobile Compact List */}
+              {/* Mobile Compact Tappable List (opens relevant page) */}
               <div className="sm:hidden divide-y divide-[#E7E9F2]/70 dark:divide-[#1C2242]/70">
                 {recentTransactions.map((tx) => {
                   const isIncome = tx.type === 'INCOME';
                   const isTransfer = tx.type === 'TRANSFER';
                   return (
-                    <div key={tx.id} className="py-2.5 flex items-center justify-between gap-2.5">
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => router.push(getTransactionRoute(tx.type))}
+                      className="w-full text-left py-2.5 px-2 -mx-2 rounded-2xl flex items-center justify-between gap-2.5 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] active:scale-[0.99] transition-all"
+                    >
                       <div className="flex items-center space-x-2.5 min-w-0">
                         <WalletLogo
                           name={tx.account?.name}
@@ -954,19 +1484,22 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       </div>
-                      <div
-                        className={`text-xs font-bold whitespace-nowrap tabular-nums ${
-                          isTransfer
-                            ? 'text-[#27348B] dark:text-[#8D9AFA]'
-                            : isIncome
-                            ? 'text-[#0F766E] dark:text-teal-400'
-                            : 'text-[#080E49] dark:text-slate-100'
-                        }`}
-                      >
-                        {isTransfer ? '' : isIncome ? '+' : '-'}
-                        {formatMMK(tx.amount)}
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <span
+                          className={`text-xs font-bold whitespace-nowrap tabular-nums ${
+                            isTransfer
+                              ? 'text-[#27348B] dark:text-[#8D9AFA]'
+                              : isIncome
+                              ? 'text-[#0F766E] dark:text-teal-400'
+                              : 'text-[#080E49] dark:text-slate-100'
+                          }`}
+                        >
+                          {isTransfer ? '' : isIncome ? '+' : '-'}
+                          {formatMMK(tx.amount)}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -979,8 +1512,8 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Right: Saving Goals Compact Card (Matching FinSet Reference) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col space-y-4">
+        {/* Desktop-Only Right: Saving Goals Compact Card (Unchanged V1) */}
+        <div className="hidden lg:flex lg:col-span-5 bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex-col space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
               Saving goals
