@@ -137,15 +137,13 @@ export function CategoryBadge({
       }`}
     >
       <span
-        className={`inline-flex items-center justify-center flex-shrink-0 ${
+        className={`inline-flex items-center justify-center flex-shrink-0 bg-[#F6F7FB] dark:bg-[#141936] ${
           isXs ? 'w-5 h-5 rounded-md' : 'w-7 h-7 rounded-lg'
         }`}
-        style={{ backgroundColor: `${hex}1A` }}
       >
         <CategoryIcon
           icon={icon}
           color={hex}
-          solid
           className={isXs ? 'w-3 h-3' : 'w-3.5 h-3.5'}
         />
       </span>

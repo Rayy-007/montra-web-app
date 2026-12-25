@@ -901,7 +901,7 @@ export default function WalletsPage() {
 
               <form onSubmit={handleCreateWallet} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Wallet Name
                   </label>
                   <input
@@ -910,12 +910,12 @@ export default function WalletsPage() {
                     value={walletName}
                     onChange={(e) => setWalletName(e.target.value)}
                     required
-                    className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none"
+                    className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none placeholder:text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Account Type
                   </label>
                   <select
@@ -943,7 +943,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Wallet Color
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -965,7 +965,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Myanmar Bank &amp; Wallet Logo <span className="font-normal normal-case text-slate-400">(optional — auto-detects from name)</span>
                   </label>
                   <div className="grid grid-cols-5 gap-1.5 mb-2.5">
@@ -1016,7 +1016,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Wallet Purpose
                   </label>
                   <select
@@ -1032,7 +1032,7 @@ export default function WalletsPage() {
 
                 {/* Starting Balance with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Starting Balance (MMK)
                   </label>
                   <div className="relative">
@@ -1056,7 +1056,7 @@ export default function WalletsPage() {
 
                 {/* Optional Monthly Limit with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Monthly Spending Limit (Optional)
                   </label>
                   <div className="relative">
@@ -1133,7 +1133,7 @@ export default function WalletsPage() {
 
               <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Wallet Name
                   </label>
                   <input
@@ -1146,7 +1146,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Account Type
                   </label>
                   <select
@@ -1162,7 +1162,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Wallet Color
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -1184,7 +1184,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Myanmar Bank &amp; Wallet Logo <span className="font-normal normal-case text-slate-400">(optional)</span>
                   </label>
                   <div className="grid grid-cols-5 gap-1.5 mb-2.5">
@@ -1235,7 +1235,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Wallet Purpose
                   </label>
                   <select
@@ -1252,7 +1252,7 @@ export default function WalletsPage() {
                 {/* Starting Balance with Quick Reset and live comma preview */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                       {monthLabel} {year} Starting Balance (MMK)
                     </label>
                     <button
@@ -1284,7 +1284,7 @@ export default function WalletsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Monthly Spending Limit (Optional)
                   </label>
                   <div className="relative">

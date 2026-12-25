@@ -192,7 +192,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 {/* From -> To Selectors */}
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-end">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       From Wallet
                     </label>
                     <select
@@ -222,7 +222,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   </button>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       To Wallet
                     </label>
                     <select
@@ -241,7 +241,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                 {/* Amount with live comma preview */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Amount (MMK)
                   </label>
                   <div className="relative">
@@ -279,7 +279,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
                 {/* Purpose / Quick Tags */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Why Are You Moving This?
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -317,7 +317,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 {/* Date & Optional Note */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Date &amp; Time
                     </label>
                     <input
@@ -329,7 +329,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Note (Optional)
                     </label>
                     <input
@@ -337,7 +337,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       placeholder="e.g. Mom needed KPay"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none"
+                      className="w-full text-sm px-3 py-2 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:outline-none placeholder:text-xs"
                     />
                   </div>
                 </div>

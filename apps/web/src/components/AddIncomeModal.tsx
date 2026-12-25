@@ -120,7 +120,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
 
           {/* Source */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Income Source
             </label>
             <input
@@ -129,13 +129,13 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               value={source}
               onChange={(e) => setSource(e.target.value)}
               required
-              className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full text-sm font-medium px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:text-xs"
             />
           </div>
 
           {/* Amount */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Expected Amount (MMK)
             </label>
             <div className="relative">
@@ -159,7 +159,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
 
           {/* Expected Date */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Date &amp; Time
             </label>
             <input
@@ -187,7 +187,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
 
             {isReceivedInstantly && (
               <div className="px-4 py-3 border-t border-[#E7E9F2] dark:border-[#1C2242] space-y-1.5 bg-white dark:bg-[#0B0F26]">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Deposit Into Account
                 </label>
                 <select
@@ -207,7 +207,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Notes <span className="text-slate-400 dark:text-slate-500 font-normal normal-case">(optional)</span>
             </label>
             <input
@@ -215,7 +215,7 @@ export const AddIncomeModal: React.FC<AddIncomeModalProps> = ({
               placeholder="e.g. Q3 bonus payment, invoice #123..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full text-sm px-3 py-2.5 bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl focus:ring-2 focus:ring-[#080E49]/20 dark:focus:ring-[#5B6CF9]/40 focus:border-[#080E49] dark:focus:border-[#5B6CF9] focus:outline-none text-[#080E49] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:text-xs"
             />
           </div>
 
