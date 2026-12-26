@@ -44,6 +44,8 @@ interface SegmentedDonutCardProps {
   heightClass?: string;
   selectedId?: string | null;
   onSelectItem?: (id: string | null) => void;
+  topStrip?: React.ReactNode;
+  headerExtra?: React.ReactNode;
 }
 
 export function formatCompactMMK(val: number): string {
@@ -328,6 +330,8 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
   heightClass = 'h-48',
   selectedId: controlledSelectedId,
   onSelectItem,
+  topStrip,
+  headerExtra,
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
@@ -387,18 +391,26 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
             </p>
           )}
         </div>
-        {onActionClick && (
-          <button
-            type="button"
-            onClick={onActionClick}
-            title={actionLabel}
-            aria-label={actionLabel}
-            className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
-          >
-            <ArrowUpRight className="w-4 h-4" />
-          </button>
+        {(headerExtra || onActionClick) && (
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {headerExtra}
+            {onActionClick && (
+              <button
+                type="button"
+                onClick={onActionClick}
+                title={actionLabel}
+                aria-label={actionLabel}
+                className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         )}
       </div>
+
+      {/* Optional Top Strip (e.g., Top Category on Expense breakdown) */}
+      {topStrip && <div className="mb-3">{topStrip}</div>}
 
       {/* Legend + Pill-Rounded Segmented Donut Ring */}
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-center flex-1">

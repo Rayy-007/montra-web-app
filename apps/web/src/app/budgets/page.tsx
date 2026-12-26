@@ -23,6 +23,7 @@ import {
   ChevronDown,
   ChevronUp,
   MoreHorizontal,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
@@ -737,11 +738,11 @@ export default function BudgetsPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => router.push('/savings')}
+                    onClick={() => router.push('/wallets#transfers')}
                     className="px-3.5 py-1.5 bg-white dark:bg-[#0B0F26] border border-amber-200 dark:border-amber-800 text-[#B45309] dark:text-amber-300 rounded-full text-xs font-bold inline-flex items-center space-x-1.5"
                   >
-                    <PiggyBank className="w-3.5 h-3.5" />
-                    <span>Goals</span>
+                    <span>Details</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
@@ -784,11 +785,11 @@ export default function BudgetsPage() {
               </div>
             </div>
             <button
-              onClick={() => router.push('/savings')}
+              onClick={() => router.push('/wallets#transfers')}
               className="px-3.5 py-2 bg-white dark:bg-[#0B0F26] border border-amber-200 dark:border-amber-800 text-[#B45309] dark:text-amber-300 rounded-full text-xs font-bold flex items-center space-x-1.5 flex-shrink-0 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors"
             >
-              <PiggyBank className="w-3.5 h-3.5" />
-              <span>Goals</span>
+              <span>Details</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

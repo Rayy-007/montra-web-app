@@ -294,6 +294,7 @@ export default function DashboardPage() {
   const [showAllMobileBudget, setShowAllMobileBudget] = useState(false);
 
   const [timelineMode, setTimelineMode] = useState<TimelineMode>('CUMULATIVE');
+  const [donutMode, setDonutMode] = useState<'BUDGET' | 'EXPENSE'>('BUDGET');
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
   const [dailySeries, setDailySeries] = useState<DailySpendPoint[]>([]);
   const [prevInsights, setPrevInsights] = useState<InsightsData | null>(null);
@@ -309,10 +310,25 @@ export default function DashboardPage() {
       if (localStorage.getItem('montra-hide-balance') === 'true') {
         setHideBalance(true);
       }
+      const savedDonutMode = localStorage.getItem('montra-dashboard-donut-mode');
+      if (savedDonutMode === 'BUDGET' || savedDonutMode === 'EXPENSE') {
+        setDonutMode(savedDonutMode);
+      }
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const handleDonutModeChange = (mode: 'BUDGET' | 'EXPENSE') => {
+    setDonutMode(mode);
+    setActiveBudgetSliceId(null);
+    setShowAllMobileBudget(false);
+    try {
+      localStorage.setItem('montra-dashboard-donut-mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const toggleHideBalance = () => {
     setHideBalance((prev) => {
@@ -458,25 +474,33 @@ export default function DashboardPage() {
     };
   }, [dailySeries, month, year, budgetLimit, timelineMode]);
 
-  // Budget Donut Ring data: show planned budgets when set, else actual expense categories
-  const budgetDonutItems = useMemo(() => {
-    const planned = budgetCategories
-      .filter((c) => Number(c.plannedAmount) > 0)
-      .map((c) => ({
+  // Separate Budget Limits vs Expense Breakdown datasets so user can switch between them
+  const plannedBudgetDonutItems = useMemo(
+    () =>
+      budgetCategories
+        .filter((c) => Number(c.plannedAmount) > 0)
+        .map((c) => ({
+          id: c.categoryId,
+          name: c.categoryName,
+          value: Number(c.plannedAmount),
+          color: c.color,
+        })),
+    [budgetCategories]
+  );
+
+  const expenseBreakdownDonutItems = useMemo(
+    () =>
+      (insights?.categoryBreakdown || []).map((c) => ({
         id: c.categoryId,
         name: c.categoryName,
-        value: Number(c.plannedAmount),
+        value: Number(c.amount),
         color: c.color,
-      }));
-    if (planned.length > 0) return planned;
+      })),
+    [insights?.categoryBreakdown]
+  );
 
-    return (insights?.categoryBreakdown || []).map((c) => ({
-      id: c.categoryId,
-      name: c.categoryName,
-      value: Number(c.amount),
-      color: c.color,
-    }));
-  }, [budgetCategories, insights?.categoryBreakdown]);
+  const budgetDonutItems =
+    donutMode === 'BUDGET' ? plannedBudgetDonutItems : expenseBreakdownDonutItems;
 
   // Normalized positive donut slices for mobile combined Budget & Goals card
   const mobileDonutData = useMemo(() => {
@@ -1120,17 +1144,53 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Desktop-Only Right: Budget Segmented Donut Card */}
+        {/* Desktop-Only Right: Switchable Budget / Expense Breakdown Segmented Donut Card */}
         <div className="hidden lg:flex lg:col-span-5">
           <SegmentedDonutCard
-            title="Budget"
-            subtitle={hasPlannedBudget ? `Planned limits for ${currentMonthName}` : `Spending share in ${currentMonthName}`}
+            title={donutMode === 'BUDGET' ? 'Budget' : 'Expense breakdown'}
+            subtitle={
+              donutMode === 'BUDGET'
+                ? hasPlannedBudget
+                  ? `Planned limits for ${currentMonthName}`
+                  : `No planned limits for ${currentMonthName}`
+                : `Spending share in ${currentMonthName}`
+            }
             items={budgetDonutItems}
-            centerLabel={hasPlannedBudget ? 'Total for month' : 'Total spent'}
-            totalOverride={hasPlannedBudget ? budgetLimit : totalExpense}
-            onActionClick={() => router.push('/budgets')}
-            actionLabel="Open Budget"
-            emptyText={`No budget set for ${currentMonthName} yet.`}
+            centerLabel={donutMode === 'BUDGET' ? 'Total for month' : 'Total spent'}
+            totalOverride={donutMode === 'BUDGET' ? budgetLimit : totalExpense}
+            onActionClick={() => router.push(donutMode === 'BUDGET' ? '/budgets' : '/expenses')}
+            actionLabel={donutMode === 'BUDGET' ? 'Open Budget' : 'Open Expense'}
+            emptyText={
+              donutMode === 'BUDGET'
+                ? `No budget set for ${currentMonthName} yet.`
+                : `No expenses recorded in ${currentMonthName} yet.`
+            }
+            headerExtra={
+              <div className="inline-flex p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242]">
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('BUDGET')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'BUDGET'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white'
+                  }`}
+                >
+                  Budget
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('EXPENSE')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'EXPENSE'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white'
+                  }`}
+                >
+                  Expense
+                </button>
+              </div>
+            }
             className="w-full"
             heightClass="h-48 sm:h-52"
           />
@@ -1141,27 +1201,55 @@ export default function DashboardPage() {
       {/* 6. MOBILE-ONLY: Combined Budget and Saving Goals Card             */}
       {/* ================================================================= */}
       <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 space-y-4">
-        {/* Budget Section */}
+        {/* Budget / Expense Section */}
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
-                Budget
+                {donutMode === 'BUDGET' ? 'Budget' : 'Expense breakdown'}
               </h2>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">
-                {hasPlannedBudget
-                  ? `Planned limits for ${currentMonthName}`
+                {donutMode === 'BUDGET'
+                  ? hasPlannedBudget
+                    ? `Planned limits for ${currentMonthName}`
+                    : `No planned limits for ${currentMonthName}`
                   : `Spending share in ${currentMonthName}`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push('/budgets')}
-              aria-label="Open Budget"
-              className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="inline-flex p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242]">
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('BUDGET')}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'BUDGET'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Budget
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('EXPENSE')}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'EXPENSE'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Expense
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(donutMode === 'BUDGET' ? '/budgets' : '/expenses')}
+                aria-label={donutMode === 'BUDGET' ? 'Open Budget' : 'Open Expense'}
+                className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_128px] gap-3 items-center">
@@ -1228,7 +1316,9 @@ export default function DashboardPage() {
                 </>
               ) : (
                 <p className="text-xs text-slate-400 dark:text-slate-500">
-                  No budget set for {currentMonthName} yet.
+                  {donutMode === 'BUDGET'
+                    ? `No budget set for ${currentMonthName} yet.`
+                    : `No expenses recorded in ${currentMonthName} yet.`}
                 </p>
               )}
             </div>
@@ -1236,8 +1326,8 @@ export default function DashboardPage() {
             {/* Pill-Rounded Interactive Donut Ring */}
             <SegmentedDonutRing
               items={mobileDonutData.items}
-              centerLabel={hasPlannedBudget ? 'Total' : 'Spent'}
-              totalOverride={hasPlannedBudget ? budgetLimit : totalExpense}
+              centerLabel={donutMode === 'BUDGET' ? 'Total' : 'Spent'}
+              totalOverride={donutMode === 'BUDGET' ? budgetLimit : totalExpense}
               sizeClass="h-32 w-32 ml-auto"
               activeId={activeBudgetSliceId}
               onActiveChange={(nextId) => setActiveBudgetSliceId(nextId)}

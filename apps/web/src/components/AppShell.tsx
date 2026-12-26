@@ -276,7 +276,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         aria-label="Primary Sidebar Navigation"
-        className={`hidden md:flex flex-col sticky top-0 h-screen flex-shrink-0 bg-[#F6F7FB] dark:bg-[#0A0E24] border-r border-[#E7E9F2] dark:border-[#1C2242] transition-[width] duration-200 ease-out z-30 ${
+        className={`hidden md:flex flex-col sticky top-0 h-screen flex-shrink-0 bg-[#F6F7FB] dark:bg-[#0A0E24] border-r border-[#E7E9F2] dark:border-[#1C2242] transition-[width] duration-200 ease-out z-40 ${
           collapsed ? 'w-[76px]' : 'w-[232px]'
         }`}
       >
@@ -286,9 +286,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           onClick={toggleCollapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3 top-7 z-40 w-6 h-6 rounded-full bg-white dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] shadow-sm flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-[#080E49] dark:hover:text-white hover:border-[#080E49]/30 transition-colors"
+          className="absolute -right-4 top-4 z-50 w-8 h-8 rounded-full bg-white dark:bg-[#141936] border border-[#CBD0E4] dark:border-[#2C345E] shadow-md flex items-center justify-center text-[#080E49] dark:text-slate-100 hover:bg-[#080E49] hover:text-white hover:border-[#080E49] dark:hover:bg-[#3B49DF] dark:hover:border-[#3B49DF] transition-all cursor-pointer"
         >
-          {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+          {collapsed ? (
+            <ChevronRight className="w-4 h-4" strokeWidth={2.25} />
+          ) : (
+            <ChevronLeft className="w-4 h-4" strokeWidth={2.25} />
+          )}
         </button>
 
         {/* Brand Header */}

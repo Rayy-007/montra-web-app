@@ -19,6 +19,7 @@ import {
   ArrowUpDown,
   X,
   Check,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
@@ -59,6 +60,7 @@ export default function ExpensesPage() {
     year,
     accounts,
     categories,
+    insights,
     refreshData,
     getCachedExpenses,
     setCachedExpenses,
@@ -357,6 +359,17 @@ export default function ExpensesPage() {
     };
   }, [filteredTransactions, totalFilteredExpense]);
 
+  const mobileDonutItems = useMemo(
+    () =>
+      breakdownItems.map((b) => ({
+        id: b.id,
+        name: b.name,
+        value: b.total,
+        color: b.color,
+      })),
+    [breakdownItems]
+  );
+
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -366,6 +379,12 @@ export default function ExpensesPage() {
   }
 
   const currentMonthName = MONTHS.find((m) => m.value === month)?.label || 'Month';
+  const totalBudgetLimit = Number(insights?.expectedInsight?.totalExpense || 0);
+  const totalMonthExpense = Number(
+    insights?.actualInsight?.totalExpense ?? totalFilteredExpense
+  );
+  const budgetLeftAmount = totalBudgetLimit - totalMonthExpense;
+  const isOverBudgetLimit = totalBudgetLimit > 0 && budgetLeftAmount < 0;
   const currentSortKey = `${sortBy}-${sortOrder}` as SortOption;
   const isNonDefaultSort = currentSortKey !== 'date-desc';
   const activeFilterCount =
@@ -389,17 +408,6 @@ export default function ExpensesPage() {
 
   const hasAnyActiveFilter =
     !!searchTerm || selectedWallet !== 'ALL' || selectedCategories.length > 0;
-
-  const mobileDonutItems = useMemo(
-    () =>
-      breakdownItems.map((b) => ({
-        id: b.id,
-        name: b.name,
-        value: b.total,
-        color: b.color,
-      })),
-    [breakdownItems]
-  );
 
   const activeMobileBreakdownItem =
     selectedCategories.length === 1
@@ -458,11 +466,11 @@ export default function ExpensesPage() {
         </div>
       </div>
 
-      {/* 2 & 3. Top Summary: Total expense + Expense breakdown (absorbing Top category on mobile) */}
+      {/* 2 & 3. Top Summary: 3 Boxes (Total expense, Left to spend / Over Limit, Smart Tip) + Expense breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-          {/* 2. Total expense Card (bottom helper dropped on mobile) */}
-          <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+        {/* MOBILE Combined 3-Box Summary Card (matching Budget, Income, Goals) */}
+        <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+          <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Total expense
@@ -472,56 +480,146 @@ export default function ExpensesPage() {
                 {filteredTransactions.length === 1 ? 'entry' : 'entries'}
               </span>
             </div>
-            <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-2">
+            <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-1.5">
               {formatMMK(totalFilteredExpense)}
             </div>
-            <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500 mt-1">
-              {hasAnyActiveFilter
+          </div>
+
+          <div className="pt-3.5 border-t border-[#E7E9F2] dark:border-[#1C2242] grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {totalBudgetLimit > 0
+                  ? isOverBudgetLimit
+                    ? 'Over Limit'
+                    : 'Left to spend'
+                  : 'Budget limit'}
+              </div>
+              {totalBudgetLimit > 0 ? (
+                <>
+                  <div
+                    className={`text-base font-black mt-0.5 tabular-nums whitespace-nowrap ${
+                      isOverBudgetLimit
+                        ? 'text-[#BE123C] dark:text-rose-400'
+                        : 'text-[#0F766E] dark:text-teal-400'
+                    }`}
+                  >
+                    {formatMMK(Math.abs(budgetLeftAmount))}
+                  </div>
+                  <div className="text-[10px] font-medium text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                    Limit: {formatMMK(totalBudgetLimit)}
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => router.push('/budgets')}
+                  className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] mt-1 hover:underline"
+                >
+                  Set limit →
+                </button>
+              )}
+            </div>
+
+            <div className="border-l border-[#E7E9F2] dark:border-[#1C2242] pl-3 min-w-0">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center space-x-1">
+                <Sparkles className="w-3 h-3 text-[#3B49DF] dark:text-[#8D9AFA] flex-shrink-0" />
+                <span>Smart tip</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+                Daily saving insight coming soon.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP 3 Stacked Summary Cards (matching Budget & Goals) */}
+        <div className="hidden lg:grid lg:col-span-5 grid-cols-1 gap-3.5">
+          {/* Box 1: Total expense */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Total expense
+              </span>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300 tabular-nums">
+                {searchAndWalletFiltered.length}{' '}
+                {searchAndWalletFiltered.length === 1 ? 'entry' : 'entries'}
+              </span>
+            </div>
+            <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-1.5">
+              {formatMMK(breakdownTotal)}
+            </div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              {searchTerm || selectedWallet !== 'ALL'
                 ? `Filtered total in ${currentMonthName}`
                 : `Total spent in ${currentMonthName} ${year}`}
             </p>
           </div>
 
-          {/* Standalone Top category Card (Desktop only — absorbed into Expense breakdown on mobile) */}
-          <div className="hidden lg:flex bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex-col justify-between">
+          {/* Box 2: Left to spend / Over Limit */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Top category
+                {totalBudgetLimit > 0
+                  ? isOverBudgetLimit
+                    ? 'Over Limit'
+                    : 'Left to spend'
+                  : 'Budget limit'}
               </span>
-              {topCategory && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] tabular-nums">
-                  {topCategoryPercentage}% share
+              {totalBudgetLimit > 0 && (
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                    isOverBudgetLimit
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300'
+                      : 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300'
+                  }`}
+                >
+                  {isOverBudgetLimit ? 'Exceeded' : 'On track'}
                 </span>
               )}
             </div>
-            {topCategory ? (
+            {totalBudgetLimit > 0 ? (
               <>
-                <div className="text-2xl font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-2">
-                  {formatMMK(topCategory.total)}
+                <div
+                  className={`text-2xl font-black tracking-tight tabular-nums mt-1.5 ${
+                    isOverBudgetLimit
+                      ? 'text-[#BE123C] dark:text-rose-400'
+                      : 'text-[#0F766E] dark:text-teal-400'
+                  }`}
+                >
+                  {formatMMK(Math.abs(budgetLeftAmount))}
                 </div>
-                <div className="flex items-center space-x-2 mt-1">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: topCategory.color || '#BE123C' }}
-                  />
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                    {topCategory.name}
-                  </span>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    ({topCategory.count})
-                  </span>
-                </div>
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                  Planned limit: {formatMMK(totalBudgetLimit)}
+                </p>
               </>
             ) : (
               <>
-                <div className="text-2xl font-black text-slate-300 dark:text-slate-600 tabular-nums mt-2">
-                  0 MMK
+                <div className="text-2xl font-black text-slate-300 dark:text-slate-600 mt-1.5">
+                  Not set
                 </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                  No expenses logged yet
-                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push('/budgets')}
+                  className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] mt-1 hover:underline self-start"
+                >
+                  Set monthly budget →
+                </button>
               </>
             )}
+          </div>
+
+          {/* Box 3: Smart Saving Tip (placeholder until rules are finalized) */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+            <div className="flex items-center space-x-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <Sparkles className="w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
+              <span>Smart tip</span>
+            </div>
+            <p className="text-sm font-semibold text-[#080E49] dark:text-slate-200 mt-2 leading-snug">
+              Daily spending &amp; saving nudge coming soon.
+            </p>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              Personalized based on your monthly pace.
+            </p>
           </div>
         </div>
 
@@ -530,14 +628,30 @@ export default function ExpensesPage() {
           <SegmentedDonutCard
             title="Expense breakdown"
             subtitle={
-              hasAnyActiveFilter
+              searchTerm || selectedWallet !== 'ALL'
                 ? 'Filtered spending share'
                 : `Spending by category in ${currentMonthName}`
             }
-            items={categoryDonutItems}
+            items={mobileDonutItems}
             centerLabel="Total spent"
-            totalOverride={totalFilteredExpense}
+            totalOverride={breakdownTotal}
             emptyText={`No expenses recorded in ${currentMonthName} yet.`}
+            selectedId={selectedCategories.length === 1 ? selectedCategories[0] : null}
+            onSelectItem={(id) => setSelectedCategories(id ? [id] : [])}
+            topStrip={
+              breakdownTopCategory ? (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-slate-100 tabular-nums max-w-full">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: breakdownTopCategory.color || '#BE123C' }}
+                  />
+                  <span className="truncate">
+                    Top: {breakdownTopCategory.name} ({breakdownTopCategory.count}) ·{' '}
+                    {formatMMK(breakdownTopCategory.total)} · {breakdownTopPct}% share
+                  </span>
+                </div>
+              ) : undefined
+            }
             className="w-full"
             heightClass="h-44 sm:h-48"
           />

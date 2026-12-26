@@ -141,6 +141,15 @@ export default function WalletsPage() {
     if (user) loadTransfers();
   }, [user, month, year]);
 
+  // Smoothly scroll to the Transfers section when navigated via /wallets#transfers
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.location.hash !== '#transfers') return;
+    const timer = setTimeout(() => {
+      document.getElementById('transfers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const handleGlobalUpdate = () => {
       refreshData();
@@ -1025,7 +1034,10 @@ export default function WalletsPage() {
       )}
 
       {/* 5. Transfers & Cash Swaps Box */}
-      <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] overflow-hidden">
+      <div
+        id="transfers"
+        className="scroll-mt-32 md:scroll-mt-24 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] overflow-hidden"
+      >
         <div className="px-5 py-4 border-b border-[#E7E9F2] dark:border-[#1C2242] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-2">
