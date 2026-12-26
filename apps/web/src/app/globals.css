@@ -160,3 +160,46 @@ path:focus {
   outline: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Smooth ambient sky-cloud drift animation */
+@keyframes cloudDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-cloud-drift {
+  animation: cloudDrift 105s linear infinite;
+  will-change: transform;
+}
+
+.animate-cloud-drift-slow {
+  animation: cloudDrift 150s linear infinite;
+  will-change: transform;
+}
+
+.animate-cloud-drift-card {
+  animation: cloudDrift 90s linear infinite;
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .animate-cloud-drift {
+    animation-duration: 160s;
+  }
+
+  .animate-cloud-drift-slow {
+    animation-duration: 210s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cloud-drift,
+  .animate-cloud-drift-slow,
+  .animate-cloud-drift-card {
+    animation: none;
+  }
+}
