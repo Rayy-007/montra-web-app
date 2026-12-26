@@ -24,7 +24,6 @@ import {
   ChevronUp,
   MoreHorizontal,
 } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
 import { useToast } from '../../context/ToastContext';
@@ -33,7 +32,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { SetBudgetModal, BudgetCategoryItem } from '../../components/SetBudgetModal';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { CategoryBadge, CategoryIcon, CATEGORY_ICON_PRESETS } from '../../components/CategoryIcon';
-import { SegmentedDonutCard } from '../../components/SegmentedDonutCard';
+import { SegmentedDonutCard, SegmentedDonutRing } from '../../components/SegmentedDonutCard';
 import { BRAND_PRESET_COLORS, normalizeLegacyColor } from '../../lib/colorPalette';
 import api from '../../lib/api';
 
@@ -400,10 +399,9 @@ export default function BudgetsPage() {
     }))
     .sort((a: any, b: any) => b.value - a.value);
 
-  const mobileChartData =
-    budgetDonutItems.length > 0
-      ? budgetDonutItems
-      : [{ id: '__empty__', name: 'Empty', value: 1, color: '#ECEEF6' }];
+  const activeMobileBudgetDonutItem = selectedCategoryFilter
+    ? budgetDonutItems.find((item: any) => item.id === selectedCategoryFilter) || null
+    : null;
 
   const visibleLegendItems = showAllLegend ? budgetDonutItems : budgetDonutItems.slice(0, 6);
   const hiddenLegendCount = Math.max(0, budgetDonutItems.length - 6);
@@ -564,6 +562,8 @@ export default function BudgetsPage() {
             centerLabel="Planned total"
             totalOverride={totalPlanned}
             emptyText={`No budget limits set for ${currentMonthName} yet.`}
+            selectedId={selectedCategoryFilter}
+            onSelectItem={setSelectedCategoryFilter}
             className="w-full"
             heightClass="h-44 sm:h-52"
           />
@@ -586,103 +586,87 @@ export default function BudgetsPage() {
             )}
           </div>
 
-          <div className="relative isolate h-44 w-44 mx-auto">
-            <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-              <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                Planned total
-              </span>
-              <span className="text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight mt-0.5">
-                {formatCompactMMK(totalPlanned)}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                MMK
-              </span>
-            </div>
-            <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-              <PieChart>
-                <Pie
-                  data={mobileChartData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius="69%"
-                  outerRadius="92%"
-                  paddingAngle={budgetDonutItems.length > 1 ? 4 : 0}
-                  cornerRadius={budgetDonutItems.length > 0 ? 8 : 0}
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}
-                  onClick={(_, idx) => {
-                    const target = mobileChartData[idx];
-                    if (target && target.id !== '__empty__') {
-                      toggleLegendCategory(target.id);
-                    }
-                  }}
-                >
-                  {mobileChartData.map((entry: any) => {
-                    const isEmpty = entry.id === '__empty__';
-                    const isDimmed =
-                      !isEmpty &&
-                      selectedCategoryFilter !== null &&
-                      selectedCategoryFilter !== entry.id;
-                    return (
-                      <Cell
-                        key={entry.id}
-                        fill={isEmpty ? 'currentColor' : entry.color}
-                        fillOpacity={isDimmed ? 0.28 : 1}
-                        className={
-                          isEmpty
-                            ? 'text-[#ECEEF6] dark:text-[#1C2242]'
-                            : 'cursor-pointer transition-opacity duration-150'
-                        }
-                      />
-                    );
-                  })}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="flex flex-col items-center gap-2">
+            <SegmentedDonutRing
+              items={budgetDonutItems}
+              centerLabel="Planned total"
+              totalOverride={totalPlanned}
+              sizeClass="h-44 w-44"
+              activeId={selectedCategoryFilter}
+              onSliceClick={(item) => toggleLegendCategory(item.id)}
+              showHoverTooltip={false}
+            />
+
+            {/* Mobile Tap-to-Reveal Exact MMK Readout */}
+            {activeMobileBudgetDonutItem && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryFilter(null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+              >
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: activeMobileBudgetDonutItem.color }}
+                />
+                <span className="truncate">{activeMobileBudgetDonutItem.name}</span>
+                <span className="text-slate-400">·</span>
+                <span className="whitespace-nowrap">
+                  {formatMMK(activeMobileBudgetDonutItem.value)}
+                </span>
+                {totalPlanned > 0 && (
+                  <span className="text-slate-400 font-semibold">
+                    ({Math.round((activeMobileBudgetDonutItem.value / totalPlanned) * 100)}%)
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           {budgetDonutItems.length > 0 ? (
             <div className="space-y-1.5">
-              {visibleLegendItems.map((item: any) => {
-                const pct =
-                  totalPlanned > 0 ? Math.round((item.value / totalPlanned) * 100) : 0;
-                const isSelected = selectedCategoryFilter === item.id;
-                const isDimmed = selectedCategoryFilter !== null && !isSelected;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleLegendCategory(item.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-all ${
-                      isSelected
-                        ? 'bg-[#F3F4FF] dark:bg-[#141936] ring-1 ring-[#3B49DF]/40'
-                        : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
-                    } ${isDimmed ? 'opacity-50' : 'opacity-100'}`}
-                  >
-                    <span className="flex items-center space-x-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span
-                        className={`text-xs truncate ${
-                          isSelected
-                            ? 'font-bold text-[#080E49] dark:text-white'
-                            : 'font-medium text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {item.name}
+              <div
+                className={`space-y-1.5 ${
+                  showAllLegend ? 'max-h-[192px] overflow-y-auto pr-1' : ''
+                }`}
+              >
+                {visibleLegendItems.map((item: any) => {
+                  const pct =
+                    totalPlanned > 0 ? Math.round((item.value / totalPlanned) * 100) : 0;
+                  const isSelected = selectedCategoryFilter === item.id;
+                  const isDimmed = selectedCategoryFilter !== null && !isSelected;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleLegendCategory(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-all ${
+                        isSelected
+                          ? 'bg-[#F3F4FF] dark:bg-[#141936] ring-1 ring-[#3B49DF]/40'
+                          : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                      } ${isDimmed ? 'opacity-50' : 'opacity-100'}`}
+                    >
+                      <span className="flex items-center space-x-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span
+                          className={`text-xs truncate ${
+                            isSelected
+                              ? 'font-bold text-[#080E49] dark:text-white'
+                              : 'font-medium text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {item.name}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
-                      {pct}%
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
+                        {pct}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
               {hiddenLegendCount > 0 && (
                 <button

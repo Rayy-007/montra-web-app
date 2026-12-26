@@ -22,9 +22,6 @@ import {
   Bar,
   AreaChart,
   Area,
-  PieChart,
-  Pie,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -39,6 +36,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { WalletLogo } from '../../components/WalletLogo';
 import { MonthlySummaryModal } from '../../components/MonthlySummaryModal';
+import { SegmentedDonutRing } from '../../components/SegmentedDonutCard';
 import { normalizeLegacyColor } from '../../lib/colorPalette';
 import api from '../../lib/api';
 
@@ -495,6 +493,8 @@ function MonthlyStatsView({
 }) {
   const [dailyMode, setDailyMode] = useState<'SPEND' | 'FLOW'>('SPEND');
   const [showAllCats, setShowAllCats] = useState(false);
+  const [showAllDesktopCats, setShowAllDesktopCats] = useState(false);
+  const [activeCatId, setActiveCatId] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<{
     day: number;
     expense: number;
@@ -503,8 +503,21 @@ function MonthlyStatsView({
 
   const { summary, dailySeries, categoryBreakdown, walletUsage } = stats;
   const spentCategories = categoryBreakdown.filter((c) => c.amount > 0);
+  const monthDonutItems = spentCategories.map((c) => ({
+    id: c.categoryId,
+    name: c.categoryName,
+    value: c.amount,
+    color: c.color,
+  }));
+  const activeMonthCat = activeCatId
+    ? spentCategories.find((c) => c.categoryId === activeCatId) || null
+    : null;
   const visibleMobileCategories = showAllCats ? spentCategories : spentCategories.slice(0, 6);
   const hiddenMobileCatCount = Math.max(0, spentCategories.length - 6);
+  const visibleDesktopCategories = showAllDesktopCats
+    ? spentCategories
+    : spentCategories.slice(0, 6);
+  const hiddenDesktopCatCount = Math.max(0, spentCategories.length - 6);
 
   const budgetComparisonData = categoryBreakdown
     .filter((c) => c.plannedAmount > 0 || c.amount > 0)
@@ -672,105 +685,145 @@ function MonthlyStatsView({
 
           {spentCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <div className="h-48 sm:h-56 relative isolate">
-                <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">Total</span>
-                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
-                    {formatCompactAxis(summary.totalExpense)}
-                  </span>
-                </div>
-                <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-                  <PieChart>
-                    <Pie
-                      data={spentCategories}
-                      dataKey="amount"
-                      nameKey="categoryName"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius="60%"
-                      outerRadius="86%"
-                      paddingAngle={3}
-                      cornerRadius={8}
-                      stroke="none"
-                    >
-                      {spentCategories.map((entry) => (
-                        <Cell
-                          key={entry.categoryId}
-                          fill={normalizeLegacyColor(entry.color, '#080E49')}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
-                      content={<ChartTooltipCard />}
+              <div className="flex flex-col items-center gap-2">
+                <SegmentedDonutRing
+                  items={monthDonutItems}
+                  centerLabel="Total"
+                  totalOverride={summary.totalExpense}
+                  sizeClass="h-48 w-48 sm:h-52 sm:w-52"
+                  activeId={activeCatId}
+                  onActiveChange={setActiveCatId}
+                />
+                {/* Mobile Tap-to-Reveal Exact MMK Readout */}
+                {activeMonthCat && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveCatId(null)}
+                    className="md:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{
+                        backgroundColor: normalizeLegacyColor(activeMonthCat.color, '#080E49'),
+                      }}
                     />
-                  </PieChart>
-                </ResponsiveContainer>
+                    <span className="truncate">{activeMonthCat.categoryName}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="whitespace-nowrap">{formatMMK(activeMonthCat.amount)}</span>
+                    <span className="text-slate-400 font-semibold">
+                      ({activeMonthCat.percentage}%)
+                    </span>
+                  </button>
+                )}
               </div>
 
-              {/* Mobile expandable legend (+N more — no nested scroll trap!) */}
-              <div className="md:hidden space-y-2">
-                {visibleMobileCategories.map((cat) => {
-                  const catColor = normalizeLegacyColor(cat.color, '#080E49');
-                  return (
-                    <div key={cat.categoryId} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-2 min-w-0">
-                        <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: `${catColor}1A` }}
-                        >
-                          <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                          {cat.categoryName}
-                        </span>
-                      </div>
-                      <div className="text-right ml-2 whitespace-nowrap tabular-nums">
-                        <span className="font-bold text-[#080E49] dark:text-slate-100 mr-1.5">
-                          {formatMMK(cat.amount)}
-                        </span>
-                        <span className="text-[10px] text-slate-400">{cat.percentage}%</span>
-                      </div>
-                    </div>
-                  );
-                })}
+              {/* Mobile expandable legend (fixed height + internal scroll when expanded) */}
+              <div className="md:hidden space-y-1.5">
+                <div
+                  className={`space-y-1.5 ${
+                    showAllCats ? 'max-h-[216px] overflow-y-auto pr-1' : ''
+                  }`}
+                >
+                  {visibleMobileCategories.map((cat) => {
+                    const catColor = normalizeLegacyColor(cat.color, '#080E49');
+                    const isActive = activeCatId === cat.categoryId;
+                    return (
+                      <button
+                        key={cat.categoryId}
+                        type="button"
+                        onClick={() =>
+                          setActiveCatId((prev) => (prev === cat.categoryId ? null : cat.categoryId))
+                        }
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
+                        className={`w-full flex items-center justify-between text-xs px-2 py-1 rounded-xl transition-colors touch-manipulation ${
+                          isActive ? 'bg-[#F3F4FF] dark:bg-[#141936]' : ''
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${catColor}1A` }}
+                          >
+                            <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            {cat.categoryName}
+                          </span>
+                        </div>
+                        <div className="text-right ml-2 whitespace-nowrap tabular-nums">
+                          <span className="font-bold text-[#080E49] dark:text-slate-100 mr-1.5">
+                            {formatMMK(cat.amount)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{cat.percentage}%</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
                 {hiddenMobileCatCount > 0 && (
                   <button
                     type="button"
                     onClick={() => setShowAllCats((prev) => !prev)}
-                    className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-1 pt-0.5 hover:underline"
+                    className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-1 pt-0.5 hover:underline touch-manipulation"
                   >
                     {showAllCats ? 'Show less' : `+${hiddenMobileCatCount} more`}
                   </button>
                 )}
               </div>
 
-              {/* Desktop scrollable legend (Unchanged V1) */}
-              <div className="hidden md:block space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">
-                {spentCategories.map((cat) => {
-                  const catColor = normalizeLegacyColor(cat.color, '#080E49');
-                  return (
-                    <div key={cat.categoryId} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-2 min-w-0">
-                        <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: `${catColor}1A` }}
-                        >
-                          <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                          {cat.categoryName}
-                        </span>
-                      </div>
-                      <div className="text-right ml-2 whitespace-nowrap tabular-nums">
-                        <div className="font-bold text-[#080E49] dark:text-slate-100">
-                          {formatMMK(cat.amount)}
+              {/* Desktop expandable legend (fixed height + internal scroll when expanded) */}
+              <div className="hidden md:block space-y-2 pb-1">
+                <div
+                  className={`space-y-2 ${
+                    showAllDesktopCats ? 'max-h-[248px] overflow-y-auto pr-1.5' : 'pr-1.5'
+                  }`}
+                >
+                  {visibleDesktopCategories.map((cat) => {
+                    const catColor = normalizeLegacyColor(cat.color, '#080E49');
+                    const isActive = activeCatId === cat.categoryId;
+                    return (
+                      <button
+                        key={cat.categoryId}
+                        type="button"
+                        onClick={() =>
+                          setActiveCatId((prev) => (prev === cat.categoryId ? null : cat.categoryId))
+                        }
+                        onMouseEnter={() => setActiveCatId(cat.categoryId)}
+                        onMouseLeave={() => setActiveCatId(null)}
+                        className={`w-full flex items-center justify-between text-xs px-2 py-1 rounded-xl transition-colors ${
+                          isActive ? 'bg-[#F3F4FF] dark:bg-[#141936]' : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${catColor}1A` }}
+                          >
+                            <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            {cat.categoryName}
+                          </span>
                         </div>
-                        <div className="text-[10px] text-slate-400">{cat.percentage}%</div>
-                      </div>
-                    </div>
-                  );
-                })}
+                        <div className="text-right ml-2 whitespace-nowrap tabular-nums">
+                          <div className="font-bold text-[#080E49] dark:text-slate-100">
+                            {formatMMK(cat.amount)}
+                          </div>
+                          <div className="text-[10px] text-slate-400">{cat.percentage}%</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {hiddenDesktopCatCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllDesktopCats((prev) => !prev)}
+                    className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-1 pt-0.5 hover:underline"
+                  >
+                    {showAllDesktopCats ? 'Show less' : `+${hiddenDesktopCatCount} more`}
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -1105,8 +1158,21 @@ function YearlyStatsView({
   stats: YearStatsResponse;
   onSelectMonth: (month: number) => void;
 }) {
+  const [activeYearCatId, setActiveYearCatId] = useState<string | null>(null);
+  const [showAllYearCats, setShowAllYearCats] = useState(false);
   const { summary, monthlySeries, categoryBreakdown } = stats;
   const topCategories = categoryBreakdown.filter((c) => c.amount > 0);
+  const yearDonutItems = topCategories.map((c) => ({
+    id: c.categoryId,
+    name: c.categoryName,
+    value: c.amount,
+    color: c.color,
+  }));
+  const activeYearCat = activeYearCatId
+    ? topCategories.find((c) => c.categoryId === activeYearCatId) || null
+    : null;
+  const visibleYearCategories = showAllYearCats ? topCategories : topCategories.slice(0, 6);
+  const hiddenYearCatCount = Math.max(0, topCategories.length - 6);
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -1266,59 +1332,92 @@ function YearlyStatsView({
 
           {topCategories.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <div className="h-56 relative isolate">
-                <div className="absolute inset-0 z-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-medium text-slate-400">{summary.year}</span>
-                  <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums">
-                    {formatCompactAxis(summary.totalExpense)}
-                  </span>
-                </div>
-                <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-                  <PieChart>
-                    <Pie
-                      data={topCategories}
-                      dataKey="amount"
-                      nameKey="categoryName"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius="60%"
-                      outerRadius="86%"
-                      paddingAngle={3}
-                      cornerRadius={8}
-                      stroke="none"
-                    >
-                      {topCategories.map((entry) => (
-                        <Cell key={entry.categoryId} fill={normalizeLegacyColor(entry.color, '#080E49')} />
-                      ))}
-                    </Pie>
-                    <Tooltip wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }} content={<ChartTooltipCard />} />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="flex flex-col items-center gap-2">
+                <SegmentedDonutRing
+                  items={yearDonutItems}
+                  centerLabel={String(summary.year)}
+                  totalOverride={summary.totalExpense}
+                  sizeClass="h-48 w-48 sm:h-52 sm:w-52"
+                  activeId={activeYearCatId}
+                  onActiveChange={setActiveYearCatId}
+                />
+                {activeYearCat && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveYearCatId(null)}
+                    className="md:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{
+                        backgroundColor: normalizeLegacyColor(activeYearCat.color, '#080E49'),
+                      }}
+                    />
+                    <span className="truncate">{activeYearCat.categoryName}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="whitespace-nowrap">{formatMMK(activeYearCat.amount)}</span>
+                    <span className="text-slate-400 font-semibold">
+                      ({activeYearCat.percentage}%)
+                    </span>
+                  </button>
+                )}
               </div>
 
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1.5 pb-1">
-                {topCategories.map((cat) => {
-                  const catColor = normalizeLegacyColor(cat.color, '#080E49');
-                  return (
-                    <div key={cat.categoryId} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-2 min-w-0">
-                        <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: `${catColor}1A` }}
-                        >
-                          <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                          {cat.categoryName}
-                        </span>
-                      </div>
-                      <div className="text-right ml-2 whitespace-nowrap tabular-nums">
-                        <div className="font-bold text-[#080E49] dark:text-slate-100">{formatMMK(cat.amount)}</div>
-                        <div className="text-[10px] text-slate-400">{cat.percentage}%</div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="space-y-1.5 pb-1">
+                <div
+                  className={`space-y-1.5 ${
+                    showAllYearCats ? 'max-h-[248px] overflow-y-auto pr-1.5' : 'pr-1.5'
+                  }`}
+                >
+                  {visibleYearCategories.map((cat) => {
+                    const catColor = normalizeLegacyColor(cat.color, '#080E49');
+                    const isActive = activeYearCatId === cat.categoryId;
+                    return (
+                      <button
+                        key={cat.categoryId}
+                        type="button"
+                        onClick={() =>
+                          setActiveYearCatId((prev) =>
+                            prev === cat.categoryId ? null : cat.categoryId
+                          )
+                        }
+                        onMouseEnter={() => setActiveYearCatId(cat.categoryId)}
+                        onMouseLeave={() => setActiveYearCatId(null)}
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
+                        className={`w-full flex items-center justify-between text-xs px-2 py-1 rounded-xl transition-colors touch-manipulation ${
+                          isActive ? 'bg-[#F3F4FF] dark:bg-[#141936]' : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${catColor}1A` }}
+                          >
+                            <CategoryIcon icon={cat.icon} color={catColor} className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            {cat.categoryName}
+                          </span>
+                        </div>
+                        <div className="text-right ml-2 whitespace-nowrap tabular-nums">
+                          <div className="font-bold text-[#080E49] dark:text-slate-100">
+                            {formatMMK(cat.amount)}
+                          </div>
+                          <div className="text-[10px] text-slate-400">{cat.percentage}%</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {hiddenYearCatCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllYearCats((prev) => !prev)}
+                    className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-1 pt-0.5 hover:underline touch-manipulation"
+                  >
+                    {showAllYearCats ? 'Show less' : `+${hiddenYearCatCount} more`}
+                  </button>
+                )}
               </div>
             </div>
           ) : (

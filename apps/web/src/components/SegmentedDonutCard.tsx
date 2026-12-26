@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { formatMMK } from '../lib/utils';
 import { normalizeLegacyColor } from '../lib/colorPalette';
 
@@ -11,6 +10,24 @@ export interface DonutSliceItem {
   name: string;
   value: number;
   color?: string | null;
+}
+
+export interface NormalizedDonutSlice extends DonutSliceItem {
+  normalizedColor: string;
+}
+
+interface SegmentedDonutRingProps {
+  items: DonutSliceItem[];
+  centerLabel?: string;
+  totalOverride?: number;
+  sizeClass?: string;
+  activeId?: string | null;
+  onActiveChange?: (id: string | null) => void;
+  onSliceClick?: (item: NormalizedDonutSlice) => void;
+  /** Optional custom format for the compact center value */
+  compactCenter?: boolean;
+  /** Show a floating tooltip on desktop pointer hover */
+  showHoverTooltip?: boolean;
 }
 
 interface SegmentedDonutCardProps {
@@ -25,62 +42,44 @@ interface SegmentedDonutCardProps {
   maxLegendItems?: number;
   className?: string;
   heightClass?: string;
+  selectedId?: string | null;
+  onSelectItem?: (id: string | null) => void;
 }
 
-function formatCompactMMK(val: number): string {
+export function formatCompactMMK(val: number): string {
   const abs = Math.abs(val);
   if (abs >= 1_000_000) return `${(val / 1_000_000).toFixed(2).replace(/\.00$/, '')}M`;
   if (abs >= 100_000) return `${Math.round(val / 1_000)}k`;
   return new Intl.NumberFormat('en-US').format(Math.round(val));
 }
 
-const DonutTooltip = ({
-  active,
-  payload,
-  total,
-}: {
-  active?: boolean;
-  payload?: any[];
-  total: number;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-  const entry = payload[0]?.payload as DonutSliceItem & { normalizedColor: string };
-  if (!entry || entry.id === '__empty__') return null;
-  const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+const VIEW_SIZE = 200;
+const CX = VIEW_SIZE / 2;
+const CY = VIEW_SIZE / 2;
+const RADIUS = 77;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-  return (
-    <div className="bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl shadow-lg px-3 py-2 text-xs space-y-0.5 pointer-events-none">
-      <div className="flex items-center space-x-1.5 font-bold text-[#080E49] dark:text-slate-100">
-        <span
-          className="w-2 h-2 rounded-full flex-shrink-0"
-          style={{ backgroundColor: entry.normalizedColor }}
-        />
-        <span className="truncate max-w-[160px]">{entry.name}</span>
-      </div>
-      <div className="text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
-        {formatMMK(entry.value)}{' '}
-        <span className="text-slate-400 dark:text-slate-500">({pct}%)</span>
-      </div>
-    </div>
-  );
-};
-
-export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
-  title,
-  subtitle,
+/**
+ * Custom SVG segmented ring rendered with stroke-linecap="round" so EVERY slice—
+ * even tiny 1%–3% portions—always has identical smooth pill-rounded caps.
+ * Never shows browser SVG focus rectangles on mobile tap.
+ */
+export const SegmentedDonutRing: React.FC<SegmentedDonutRingProps> = ({
   items,
-  centerLabel = 'Total for month',
+  centerLabel = 'Total',
   totalOverride,
-  onActionClick,
-  actionLabel = 'View details',
-  emptyText = 'No data yet',
-  maxLegendItems = 6,
-  className = '',
-  heightClass = 'h-48',
+  sizeClass = 'h-44 w-44',
+  activeId: controlledActiveId,
+  onActiveChange,
+  onSliceClick,
+  compactCenter = true,
+  showHoverTooltip = true,
 }) => {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [internalActiveId, setInternalActiveId] = useState<string | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<NormalizedDonutSlice | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
-  const positiveItems = useMemo(
+  const positiveItems = useMemo<NormalizedDonutSlice[]>(
     () =>
       items
         .filter((item) => item.value > 0)
@@ -98,19 +97,279 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
   );
 
   const displayTotal = totalOverride !== undefined ? totalOverride : computedTotal;
-  const activeItem = positiveItems.find((item) => item.id === hoveredId) || null;
+
+  // Priority: hovered item (desktop pointer) > controlled activeId > internal tapped activeId
+  const selectedId =
+    controlledActiveId !== undefined ? controlledActiveId : internalActiveId;
+  const effectiveActiveId = hoveredItem?.id ?? selectedId ?? null;
+  const activeItem =
+    positiveItems.find((item) => item.id === effectiveActiveId) || null;
   const activePct =
     activeItem && computedTotal > 0
       ? Math.round((activeItem.value / computedTotal) * 100)
       : null;
 
-  const legendItems = positiveItems.slice(0, maxLegendItems);
+  // Compute mathematically exact non-overlapping rounded-cap arc lengths
+  const arcSegments = useMemo(() => {
+    const count = positiveItems.length;
+    if (count === 0 || computedTotal <= 0) {
+      return { strokeWidth: 20, segments: [] as Array<{ item: NormalizedDonutSlice; dashLength: number; dashOffset: number }> };
+    }
+
+    if (count === 1) {
+      return {
+        strokeWidth: 22,
+        segments: [
+          {
+            item: positiveItems[0],
+            dashLength: CIRCUMFERENCE,
+            dashOffset: 0,
+          },
+        ],
+      };
+    }
+
+    let strokeWidth = 22;
+    let gap = 7;
+    const maxOverheadBudget = CIRCUMFERENCE * 0.72;
+    if (count * (strokeWidth + gap) > maxOverheadBudget) {
+      const scale = maxOverheadBudget / (count * (strokeWidth + gap));
+      strokeWidth = Math.max(9, strokeWidth * scale);
+      gap = Math.max(3.5, gap * scale);
+    }
+
+    const overhead = strokeWidth + gap;
+    const distributable = Math.max(0, CIRCUMFERENCE - count * overhead);
+
+    let cursor = 0;
+    const segments = positiveItems.map((item) => {
+      const ratio = item.value / computedTotal;
+      const slotLen = overhead + distributable * ratio;
+      // Minimum tiny dash ensures even 0.1% slices render as crisp round dots (never square!)
+      const dashLength = Math.max(0.1, slotLen - overhead);
+      const dashOffset = -(cursor + overhead / 2);
+      cursor += slotLen;
+      return { item, dashLength, dashOffset };
+    });
+
+    return { strokeWidth, segments };
+  }, [positiveItems, computedTotal]);
+
+  const handleTapSlice = (item: NormalizedDonutSlice) => {
+    const nextId = selectedId === item.id ? null : item.id;
+    if (controlledActiveId === undefined) {
+      setInternalActiveId(nextId);
+    }
+    onActiveChange?.(nextId);
+    onSliceClick?.(item);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!showHoverTooltip || e.pointerType === 'touch') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltipPos({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
+  };
+
+  const centerValueText = compactCenter
+    ? formatCompactMMK(activeItem ? activeItem.value : displayTotal)
+    : new Intl.NumberFormat('en-US').format(
+        Math.round(activeItem ? activeItem.value : displayTotal)
+      );
+
+  return (
+    <div
+      className={`relative isolate aspect-square mx-auto select-none ${sizeClass}`}
+      style={{ WebkitTapHighlightColor: 'transparent', outline: 'none' }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => {
+        setHoveredItem(null);
+        setTooltipPos(null);
+      }}
+    >
+      {/* Center Readout */}
+      <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-5 pointer-events-none">
+        <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight max-w-[100px] truncate">
+          {activeItem ? activeItem.name : centerLabel}
+        </span>
+        <span className="text-base sm:text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-0.5 leading-none">
+          {centerValueText}
+        </span>
+        <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+          {activePct !== null ? `${activePct}%` : 'MMK'}
+        </span>
+      </div>
+
+      {/* Pure SVG Ring — rounded pill caps guaranteed at EVERY size */}
+      <svg
+        viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+        className="relative z-10 w-full h-full overflow-visible"
+        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+      >
+        <g transform={`rotate(-90 ${CX} ${CY})`}>
+          {arcSegments.segments.length === 0 ? (
+            <circle
+              cx={CX}
+              cy={CY}
+              r={RADIUS}
+              fill="none"
+              strokeWidth={arcSegments.strokeWidth}
+              className="stroke-[#ECEEF6] dark:stroke-[#1C2242]"
+            />
+          ) : (
+            arcSegments.segments.map(({ item, dashLength, dashOffset }) => {
+              const isDimmed =
+                effectiveActiveId !== null && effectiveActiveId !== item.id;
+              const isSelected = effectiveActiveId === item.id;
+              const isFullCircle = arcSegments.segments.length === 1;
+              return (
+                <g key={item.id}>
+                  {/* Visual Pill-Rounded Segment */}
+                  <circle
+                    cx={CX}
+                    cy={CY}
+                    r={RADIUS}
+                    fill="none"
+                    stroke={item.normalizedColor}
+                    strokeWidth={
+                      isSelected ? arcSegments.strokeWidth + 2 : arcSegments.strokeWidth
+                    }
+                    strokeLinecap="round"
+                    strokeDasharray={
+                      isFullCircle ? undefined : `${dashLength} ${CIRCUMFERENCE}`
+                    }
+                    strokeDashoffset={isFullCircle ? undefined : dashOffset}
+                    strokeOpacity={isDimmed ? 0.3 : 1}
+                    style={{
+                      outline: 'none',
+                      transition: 'stroke-opacity 160ms ease, stroke-width 160ms ease',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  {/* Generous Invisible Hit Target for Easy Mobile Thumb Tapping */}
+                  <circle
+                    cx={CX}
+                    cy={CY}
+                    r={RADIUS}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={Math.max(arcSegments.strokeWidth + 14, 34)}
+                    strokeLinecap="round"
+                    strokeDasharray={
+                      isFullCircle ? undefined : `${dashLength} ${CIRCUMFERENCE}`
+                    }
+                    strokeDashoffset={isFullCircle ? undefined : dashOffset}
+                    className="cursor-pointer"
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTapSlice(item);
+                    }}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType !== 'touch') {
+                        setHoveredItem(item);
+                      }
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType !== 'touch') {
+                        setHoveredItem((curr) => (curr?.id === item.id ? null : curr));
+                      }
+                    }}
+                  />
+                </g>
+              );
+            })
+          )}
+        </g>
+      </svg>
+
+      {/* Desktop Pointer Hover Tooltip */}
+      {showHoverTooltip && hoveredItem && tooltipPos && (
+        <div
+          className="hidden md:block absolute z-40 pointer-events-none bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] rounded-xl shadow-lg px-3 py-2 text-xs space-y-0.5 whitespace-nowrap"
+          style={{
+            left: Math.min(Math.max(tooltipPos.x, 40), 150),
+            top: Math.max(tooltipPos.y - 52, -16),
+            transform: 'translateX(-50%)',
+          }}
+        >
+          <div className="flex items-center space-x-1.5 font-bold text-[#080E49] dark:text-slate-100">
+            <span
+              className="w-2 h-2 rounded-full flex-shrink-0"
+              style={{ backgroundColor: hoveredItem.normalizedColor }}
+            />
+            <span className="truncate max-w-[160px]">{hoveredItem.name}</span>
+          </div>
+          <div className="text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
+            {formatMMK(hoveredItem.value)}{' '}
+            <span className="text-slate-400 dark:text-slate-500">
+              ({computedTotal > 0 ? Math.round((hoveredItem.value / computedTotal) * 100) : 0}%)
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
+  title,
+  subtitle,
+  items,
+  centerLabel = 'Total for month',
+  totalOverride,
+  onActionClick,
+  actionLabel = 'View details',
+  emptyText = 'No data yet',
+  maxLegendItems = 6,
+  className = '',
+  heightClass = 'h-48',
+  selectedId: controlledSelectedId,
+  onSelectItem,
+}) => {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
+  const [showAllLegend, setShowAllLegend] = useState(false);
+
+  const positiveItems = useMemo<NormalizedDonutSlice[]>(
+    () =>
+      items
+        .filter((item) => item.value > 0)
+        .map((item) => ({
+          ...item,
+          normalizedColor: normalizeLegacyColor(item.color, '#3B49DF'),
+        }))
+        .sort((a, b) => b.value - a.value),
+    [items]
+  );
+
+  const computedTotal = useMemo(
+    () => positiveItems.reduce((sum, item) => sum + item.value, 0),
+    [positiveItems]
+  );
+
+  const selectedId =
+    controlledSelectedId !== undefined ? controlledSelectedId : internalSelectedId;
+  const activeId = hoveredId ?? selectedId ?? null;
+  const activeItem = positiveItems.find((item) => item.id === activeId) || null;
+  const activePct =
+    activeItem && computedTotal > 0
+      ? Math.round((activeItem.value / computedTotal) * 100)
+      : null;
+
+  const legendItems = showAllLegend
+    ? positiveItems
+    : positiveItems.slice(0, maxLegendItems);
   const overflowCount = Math.max(0, positiveItems.length - maxLegendItems);
 
-  const chartData =
-    positiveItems.length > 0
-      ? positiveItems
-      : [{ id: '__empty__', name: emptyText, value: 1, normalizedColor: '#ECEEF6' }];
+  const handleToggleSelect = (id: string | null) => {
+    if (controlledSelectedId === undefined) {
+      setInternalSelectedId(id);
+    }
+    onSelectItem?.(id);
+  };
 
   return (
     <div
@@ -141,54 +400,68 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
         )}
       </div>
 
-      {/* Legend + Segmented Donut Ring */}
+      {/* Legend + Pill-Rounded Segmented Donut Ring */}
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-center flex-1">
         {/* Left Legend */}
-        <div className="space-y-2 order-2 sm:order-1 min-w-0">
+        <div className="space-y-1.5 order-2 sm:order-1 min-w-0">
           {positiveItems.length > 0 ? (
             <>
-              {legendItems.map((item) => {
-                const isActive = hoveredId === item.id;
-                const pct = computedTotal > 0 ? Math.round((item.value / computedTotal) * 100) : 0;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onMouseEnter={() => setHoveredId(item.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocus={() => setHoveredId(item.id)}
-                    onBlur={() => setHoveredId(null)}
-                    className={`w-full flex items-center justify-between gap-2 text-left rounded-lg px-1.5 py-0.5 -mx-1.5 transition-colors ${
-                      isActive
-                        ? 'bg-[#F3F4FF] dark:bg-[#141936]'
-                        : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
-                    }`}
-                  >
-                    <span className="flex items-center space-x-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: item.normalizedColor }}
-                      />
-                      <span
-                        className={`text-xs truncate ${
-                          isActive
-                            ? 'font-bold text-[#080E49] dark:text-white'
-                            : 'font-medium text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {item.name}
+              <div
+                className={`space-y-1.5 ${
+                  showAllLegend ? 'max-h-[176px] overflow-y-auto pr-1' : ''
+                }`}
+              >
+                {legendItems.map((item) => {
+                  const isActive = activeId === item.id;
+                  const pct =
+                    computedTotal > 0 ? Math.round((item.value / computedTotal) * 100) : 0;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        handleToggleSelect(selectedId === item.id ? null : item.id)
+                      }
+                      onMouseEnter={() => setHoveredId(item.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      style={{ WebkitTapHighlightColor: 'transparent' }}
+                      className={`w-full flex items-center justify-between gap-2 text-left rounded-xl px-2 py-1 touch-manipulation transition-colors ${
+                        isActive
+                          ? 'bg-[#F3F4FF] dark:bg-[#141936]'
+                          : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                      }`}
+                    >
+                      <span className="flex items-center space-x-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: item.normalizedColor }}
+                        />
+                        <span
+                          className={`text-xs truncate ${
+                            isActive
+                              ? 'font-bold text-[#080E49] dark:text-white'
+                              : 'font-medium text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {item.name}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
-                      {pct}%
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
+                        {pct}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {overflowCount > 0 && (
-                <div className="text-[11px] text-slate-400 dark:text-slate-500 pl-4 font-medium">
-                  +{overflowCount} more
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllLegend((prev) => !prev)}
+                  className="text-[11px] font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-2 pt-0.5 hover:underline touch-manipulation"
+                >
+                  {showAllLegend ? 'Show less' : `+${overflowCount} more`}
+                </button>
               )}
             </>
           ) : (
@@ -198,63 +471,36 @@ export const SegmentedDonutCard: React.FC<SegmentedDonutCardProps> = ({
           )}
         </div>
 
-        {/* Right Ring */}
-        <div className={`relative ${heightClass} aspect-square mx-auto order-1 sm:order-2`}>
-          {/* Center Readout (z-0 so hovered tooltip cleanly covers it) */}
-          <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-            <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 leading-tight max-w-[100px] truncate">
-              {activeItem ? activeItem.name : centerLabel}
-            </span>
-            <span className="text-base sm:text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-0.5 leading-none">
-              {formatCompactMMK(activeItem ? activeItem.value : displayTotal)}
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-              {activePct !== null ? `${activePct}%` : 'MMK'}
-            </span>
-          </div>
+        {/* Right Ring + Mobile Tap Exact MMK Readout */}
+        <div className="order-1 sm:order-2 flex flex-col items-center gap-2">
+          <SegmentedDonutRing
+            items={positiveItems}
+            centerLabel={centerLabel}
+            totalOverride={totalOverride}
+            sizeClass={heightClass}
+            activeId={activeId}
+            onActiveChange={(nextId) => handleToggleSelect(nextId)}
+          />
 
-          <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                innerRadius="69%"
-                outerRadius="92%"
-                paddingAngle={positiveItems.length > 1 ? 4 : 0}
-                cornerRadius={positiveItems.length > 0 ? 8 : 0}
-                stroke="none"
-                startAngle={90}
-                endAngle={-270}
-                onMouseEnter={(_, idx) => {
-                  const target = chartData[idx];
-                  if (target && target.id !== '__empty__') setHoveredId(target.id);
-                }}
-                onMouseLeave={() => setHoveredId(null)}
-              >
-                {chartData.map((entry) => {
-                  const isEmpty = entry.id === '__empty__';
-                  const dimmed = hoveredId !== null && hoveredId !== entry.id;
-                  return (
-                    <Cell
-                      key={entry.id}
-                      fill={isEmpty ? 'currentColor' : entry.normalizedColor}
-                      className={isEmpty ? 'text-[#ECEEF6] dark:text-[#1C2242]' : 'transition-opacity duration-150 cursor-pointer'}
-                      fillOpacity={dimmed ? 0.35 : 1}
-                    />
-                  );
-                })}
-              </Pie>
-              {positiveItems.length > 0 && (
-                <Tooltip
-                  wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
-                  content={<DonutTooltip total={computedTotal} />}
-                />
+          {/* Mobile Tap-to-Reveal Exact MMK Pill */}
+          {activeItem && (
+            <button
+              type="button"
+              onClick={() => handleToggleSelect(null)}
+              className="md:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+            >
+              <span
+                className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ backgroundColor: activeItem.normalizedColor }}
+              />
+              <span className="truncate">{activeItem.name}</span>
+              <span className="text-slate-400">·</span>
+              <span className="whitespace-nowrap">{formatMMK(activeItem.value)}</span>
+              {activePct !== null && (
+                <span className="text-slate-400 font-semibold">({activePct}%)</span>
               )}
-            </PieChart>
-          </ResponsiveContainer>
+            </button>
+          )}
         </div>
       </div>
     </div>

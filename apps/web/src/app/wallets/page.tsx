@@ -22,7 +22,6 @@ import {
   MoreHorizontal,
   Search,
 } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
 import { useToast } from '../../context/ToastContext';
@@ -31,7 +30,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { TransferModal } from '../../components/TransferModal';
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
-import { SegmentedDonutCard } from '../../components/SegmentedDonutCard';
+import { SegmentedDonutCard, SegmentedDonutRing } from '../../components/SegmentedDonutCard';
 import {
   getWalletVisual,
   WALLET_COLOR_PRESETS,
@@ -462,10 +461,8 @@ export default function WalletsPage() {
   ];
   const positiveGroups = groupItems.filter((g) => g.value > 0);
   const groupSum = positiveGroups.reduce((s, g) => s + g.value, 0);
-  const mobileChartData =
-    positiveGroups.length > 0
-      ? positiveGroups
-      : [{ id: 'ALL' as WalletGroupFilter, name: 'Empty', value: 1, color: '#ECEEF6' }];
+  const activeMobileGroup =
+    groupFilter !== 'ALL' ? positiveGroups.find((g) => g.id === groupFilter) || null : null;
 
   const showTransferFilterBar = visibleTransfers.length > 3;
 
@@ -634,58 +631,38 @@ export default function WalletsPage() {
               )}
             </div>
 
-            <div className="relative isolate h-32 w-32 ml-auto">
-              <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-                <span className="text-[9px] font-medium text-slate-400">Total balance</span>
-                <span className="text-sm font-black text-[#080E49] dark:text-white tabular-nums leading-none mt-0.5">
-                  {formatCompactMMK(totalBalance)}
-                </span>
-                <span className="text-[9px] font-semibold text-slate-400 mt-0.5">MMK</span>
-              </div>
-              <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-                <PieChart>
-                  <Pie
-                    data={mobileChartData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="69%"
-                    outerRadius="92%"
-                    paddingAngle={positiveGroups.length > 1 ? 4 : 0}
-                    cornerRadius={positiveGroups.length > 0 ? 7 : 0}
-                    stroke="none"
-                    startAngle={90}
-                    endAngle={-270}
-                    onClick={(_, idx) => {
-                      const target = mobileChartData[idx];
-                      if (target && target.id !== 'ALL') {
-                        toggleGroupFilter(target.id);
-                      }
-                    }}
-                  >
-                    {mobileChartData.map((entry) => {
-                      const isEmpty = positiveGroups.length === 0;
-                      const dimmed =
-                        !isEmpty && groupFilter !== 'ALL' && groupFilter !== entry.id;
-                      return (
-                        <Cell
-                          key={entry.id}
-                          fill={isEmpty ? 'currentColor' : entry.color}
-                          fillOpacity={dimmed ? 0.28 : 1}
-                          className={
-                            isEmpty
-                              ? 'text-[#ECEEF6] dark:text-[#1C2242]'
-                              : 'cursor-pointer transition-opacity'
-                          }
-                        />
-                      );
-                    })}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <SegmentedDonutRing
+              items={positiveGroups}
+              centerLabel="Total balance"
+              totalOverride={totalBalance}
+              sizeClass="h-32 w-32 ml-auto"
+              activeId={groupFilter !== 'ALL' ? groupFilter : null}
+              onSliceClick={(item) => toggleGroupFilter(item.id as WalletGroupFilter)}
+              showHoverTooltip={false}
+            />
           </div>
+
+          {/* Mobile Tap-to-Reveal Exact MMK Readout */}
+          {activeMobileGroup && (
+            <button
+              type="button"
+              onClick={() => setGroupFilter('ALL')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+            >
+              <span
+                className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ backgroundColor: activeMobileGroup.color }}
+              />
+              <span className="truncate">{activeMobileGroup.name}</span>
+              <span className="text-slate-400">·</span>
+              <span className="whitespace-nowrap">{formatMMK(activeMobileGroup.value)}</span>
+              {groupSum > 0 && (
+                <span className="text-slate-400 font-semibold">
+                  ({Math.round((activeMobileGroup.value / groupSum) * 100)}%)
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -770,6 +747,8 @@ export default function WalletsPage() {
             centerLabel="Total balance"
             totalOverride={totalBalance}
             emptyText="Add wallet balances to see allocation."
+            selectedId={groupFilter !== 'ALL' ? groupFilter : null}
+            onSelectItem={(id) => setGroupFilter((id as WalletGroupFilter) || 'ALL')}
             className="flex-1"
             heightClass="h-44"
           />
