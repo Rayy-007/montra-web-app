@@ -282,7 +282,7 @@ export default function StatsPage() {
   return (
     <div className="space-y-4 md:space-y-6 animate-fade-in">
       {/* 1. Sticky Top Bar on Mobile / Minimal Header on Desktop */}
-      <div className="sticky top-14 z-20 -mt-4 sm:-mt-6 md:mt-0 -mx-5 px-5 py-2 bg-white/65 dark:bg-[#050714]/65 backdrop-blur-md border-b border-white/50 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 space-y-2 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
+      <div className="sticky top-14 z-20 -mt-4 sm:-mt-6 md:mt-0 -mx-5 px-5 py-2 bg-white/65 dark:bg-[#050714]/65 backdrop-blur-md border-b border-white/50 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none md:border-b-0 md:dark:border-b-0 space-y-2 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
         {/* Top Row: Title + Mobile Actions */}
         <div className="flex items-center justify-between gap-2">
           <div>
