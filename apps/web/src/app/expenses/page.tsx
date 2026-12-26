@@ -19,8 +19,9 @@ import {
   ArrowUpDown,
   X,
   Check,
+  Sparkles,
+  ChevronRight,
 } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
 import { formatMMK, MONTHS, formatDateTime } from '../../lib/utils';
@@ -32,8 +33,9 @@ import { CategoryBadge } from '../../components/CategoryIcon';
 import { WalletBadge } from '../../components/WalletBadge';
 import { ProgressLoading } from '../../components/ProgressLoading';
 import { InfoTooltip } from '../../components/InfoTooltip';
-import { SegmentedDonutCard } from '../../components/SegmentedDonutCard';
+import { SegmentedDonutCard, SegmentedDonutRing } from '../../components/SegmentedDonutCard';
 import { useToast } from '../../context/ToastContext';
+import { buildSmartTips, SmartTipGoal } from '../../lib/smartTip';
 import api from '../../lib/api';
 
 type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc';
@@ -60,6 +62,7 @@ export default function ExpensesPage() {
     year,
     accounts,
     categories,
+    insights,
     refreshData,
     getCachedExpenses,
     setCachedExpenses,
@@ -78,6 +81,22 @@ export default function ExpensesPage() {
   const [deleteTxError, setDeleteTxError] = useState<string | null>(null);
   const [smashingTxId, setSmashingTxId] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  // Smart rotating tip state (rotates on every page visit/refresh + Refresh button / ↻ tap)
+  const [primaryGoal, setPrimaryGoal] = useState<SmartTipGoal | null>(null);
+  const [tipOffset, setTipOffset] = useState(0);
+
+  useEffect(() => {
+    try {
+      const storageKey = 'montra-smart-tip-idx';
+      const last = Number(localStorage.getItem(storageKey) ?? -1);
+      const next = Number.isFinite(last) ? (last + 1) % 1000 : 0;
+      localStorage.setItem(storageKey, String(next));
+      setTipOffset(next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Filter & Sort State (multi-category array; empty = ALL)
   const [searchTerm, setSearchTerm] = useState('');
@@ -146,6 +165,40 @@ export default function ExpensesPage() {
     window.addEventListener('montra:data-updated', handleGlobalUpdate);
     return () => window.removeEventListener('montra:data-updated', handleGlobalUpdate);
   }, [user, month, year]);
+
+  // Lightweight fetch for the primary savings goal used in the Wallet-to-Goal smart tip
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .get(`/savings?month=${month}&year=${year}`)
+      .then((res) => {
+        if (!active) return;
+        const goals: SmartTipGoal[] = res.data?.goals || [];
+        const uncompleted = goals.find(
+          (g) => !g.targetAmount || Number(g.totalSaved) < Number(g.targetAmount)
+        );
+        setPrimaryGoal(uncompleted || goals[0] || null);
+      })
+      .catch(() => {
+        // non-blocking hint data
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, month, year]);
+
+  const advanceTip = () => {
+    setTipOffset((prev) => {
+      const next = (prev + 1) % 1000;
+      try {
+        localStorage.setItem('montra-smart-tip-idx', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const openFilterSheet = () => {
     setDraftWallet(selectedWallet);
@@ -358,6 +411,59 @@ export default function ExpensesPage() {
     };
   }, [filteredTransactions, totalFilteredExpense]);
 
+  const mobileDonutItems = useMemo(
+    () =>
+      breakdownItems.map((b) => ({
+        id: b.id,
+        name: b.name,
+        value: b.total,
+        color: b.color,
+      })),
+    [breakdownItems]
+  );
+
+  // Derived totals & smart priority tips MUST live above any early return (Rules of Hooks)
+  const totalBudgetLimit = Number(insights?.expectedInsight?.totalExpense || 0);
+  const totalMonthIncome = Number(insights?.actualInsight?.totalIncome || 0);
+  const totalMonthExpense = Number(
+    insights?.actualInsight?.totalExpense ?? totalFilteredExpense
+  );
+  const totalWalletBalance = Number(insights?.totalWalletBalance || 0);
+  const budgetLeftAmount = totalBudgetLimit - totalMonthExpense;
+  const isOverBudgetLimit = totalBudgetLimit > 0 && budgetLeftAmount < 0;
+
+  const smartTips = useMemo(
+    () =>
+      buildSmartTips({
+        month,
+        year,
+        totalIncome: totalMonthIncome,
+        totalExpense: totalMonthExpense,
+        totalBudgetLimit,
+        totalWalletBalance,
+        topCategory: breakdownTopCategory
+          ? {
+              id: breakdownTopCategory.id,
+              name: breakdownTopCategory.name,
+              total: breakdownTopCategory.total,
+              count: breakdownTopCategory.count,
+            }
+          : null,
+        primaryGoal,
+      }),
+    [
+      month,
+      year,
+      totalMonthIncome,
+      totalMonthExpense,
+      totalBudgetLimit,
+      totalWalletBalance,
+      breakdownTopCategory,
+      primaryGoal,
+    ]
+  );
+  const activeSmartTip = smartTips[tipOffset % smartTips.length];
+
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -391,10 +497,10 @@ export default function ExpensesPage() {
   const hasAnyActiveFilter =
     !!searchTerm || selectedWallet !== 'ALL' || selectedCategories.length > 0;
 
-  const mobileChartData =
-    breakdownItems.length > 0
-      ? breakdownItems
-      : [{ id: '__empty__', name: 'Empty', total: 1, count: 0, color: '#ECEEF6' }];
+  const activeMobileBreakdownItem =
+    selectedCategories.length === 1
+      ? breakdownItems.find((b) => b.id === selectedCategories[0]) || null
+      : null;
 
   const visibleLegendItems = showAllLegend ? breakdownItems : breakdownItems.slice(0, 6);
   const hiddenLegendCount = Math.max(0, breakdownItems.length - 6);
@@ -425,6 +531,7 @@ export default function ExpensesPage() {
             onClick={() => {
               loadTransactions(true);
               refreshData();
+              advanceTip();
             }}
             disabled={isRefreshing || loading}
             title="Refresh expenses data"
@@ -448,11 +555,11 @@ export default function ExpensesPage() {
         </div>
       </div>
 
-      {/* 2 & 3. Top Summary: Total expense + Expense breakdown (absorbing Top category on mobile) */}
+      {/* 2 & 3. Top Summary: 3 Boxes (Total expense, Left to spend / Over Limit, Smart Tip) + Expense breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-          {/* 2. Total expense Card (bottom helper dropped on mobile) */}
-          <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+        {/* MOBILE Combined 3-Box Summary Card (matching Budget, Income, Goals) */}
+        <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+          <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Total expense
@@ -462,56 +569,186 @@ export default function ExpensesPage() {
                 {filteredTransactions.length === 1 ? 'entry' : 'entries'}
               </span>
             </div>
-            <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-2">
+            <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-1.5">
               {formatMMK(totalFilteredExpense)}
             </div>
-            <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500 mt-1">
-              {hasAnyActiveFilter
+          </div>
+
+          <div className="pt-3.5 border-t border-[#E7E9F2] dark:border-[#1C2242] grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {totalBudgetLimit > 0
+                  ? isOverBudgetLimit
+                    ? 'Over Limit'
+                    : 'Left to spend'
+                  : 'Budget limit'}
+              </div>
+              {totalBudgetLimit > 0 ? (
+                <>
+                  <div
+                    className={`text-base font-black mt-0.5 tabular-nums whitespace-nowrap ${
+                      isOverBudgetLimit
+                        ? 'text-[#BE123C] dark:text-rose-400'
+                        : 'text-[#0F766E] dark:text-teal-400'
+                    }`}
+                  >
+                    {formatMMK(Math.abs(budgetLeftAmount))}
+                  </div>
+                  <div className="text-[10px] font-medium text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                    Limit: {formatMMK(totalBudgetLimit)}
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => router.push('/budgets')}
+                  className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] mt-1 hover:underline"
+                >
+                  Set limit →
+                </button>
+              )}
+            </div>
+
+            <div className="border-l border-[#E7E9F2] dark:border-[#1C2242] pl-3 min-w-0 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center space-x-1 min-w-0">
+                  <Sparkles className="w-3 h-3 text-[#3B49DF] dark:text-[#8D9AFA] flex-shrink-0" />
+                  <span className="truncate">{activeSmartTip.title}</span>
+                </div>
+                {smartTips.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={advanceTip}
+                    aria-label="Next smart tip"
+                    className="p-0.5 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white flex-shrink-0 touch-manipulation"
+                  >
+                    <RotateCw className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(activeSmartTip.href)}
+                className="text-left mt-1 group"
+              >
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-3">
+                  {activeSmartTip.message}
+                </p>
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#3B49DF] dark:text-[#8D9AFA] mt-1">
+                  <span>{activeSmartTip.actionLabel}</span>
+                  <ChevronRight className="w-3 h-3" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP 3 Stacked Summary Cards (matching Budget & Goals) */}
+        <div className="hidden lg:grid lg:col-span-5 grid-cols-1 gap-3.5">
+          {/* Box 1: Total expense */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Total expense
+              </span>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300 tabular-nums">
+                {searchAndWalletFiltered.length}{' '}
+                {searchAndWalletFiltered.length === 1 ? 'entry' : 'entries'}
+              </span>
+            </div>
+            <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums mt-1.5">
+              {formatMMK(breakdownTotal)}
+            </div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              {searchTerm || selectedWallet !== 'ALL'
                 ? `Filtered total in ${currentMonthName}`
                 : `Total spent in ${currentMonthName} ${year}`}
             </p>
           </div>
 
-          {/* Standalone Top category Card (Desktop only — absorbed into Expense breakdown on mobile) */}
-          <div className="hidden lg:flex bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex-col justify-between">
+          {/* Box 2: Left to spend / Over Limit */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Top category
+                {totalBudgetLimit > 0
+                  ? isOverBudgetLimit
+                    ? 'Over Limit'
+                    : 'Left to spend'
+                  : 'Budget limit'}
               </span>
-              {topCategory && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] tabular-nums">
-                  {topCategoryPercentage}% share
+              {totalBudgetLimit > 0 && (
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                    isOverBudgetLimit
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300'
+                      : 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300'
+                  }`}
+                >
+                  {isOverBudgetLimit ? 'Exceeded' : 'On track'}
                 </span>
               )}
             </div>
-            {topCategory ? (
+            {totalBudgetLimit > 0 ? (
               <>
-                <div className="text-2xl font-black text-[#080E49] dark:text-white tracking-tight tabular-nums mt-2">
-                  {formatMMK(topCategory.total)}
+                <div
+                  className={`text-2xl font-black tracking-tight tabular-nums mt-1.5 ${
+                    isOverBudgetLimit
+                      ? 'text-[#BE123C] dark:text-rose-400'
+                      : 'text-[#0F766E] dark:text-teal-400'
+                  }`}
+                >
+                  {formatMMK(Math.abs(budgetLeftAmount))}
                 </div>
-                <div className="flex items-center space-x-2 mt-1">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: topCategory.color || '#BE123C' }}
-                  />
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                    {topCategory.name}
-                  </span>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    ({topCategory.count})
-                  </span>
-                </div>
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                  Planned limit: {formatMMK(totalBudgetLimit)}
+                </p>
               </>
             ) : (
               <>
-                <div className="text-2xl font-black text-slate-300 dark:text-slate-600 tabular-nums mt-2">
-                  0 MMK
+                <div className="text-2xl font-black text-slate-300 dark:text-slate-600 mt-1.5">
+                  Not set
                 </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                  No expenses logged yet
-                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push('/budgets')}
+                  className="text-xs font-semibold text-[#3B49DF] dark:text-[#8D9AFA] mt-1 hover:underline self-start"
+                >
+                  Set monthly budget →
+                </button>
               </>
             )}
+          </div>
+
+          {/* Box 3: Smart Rotating Saving Nudge */}
+          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <Sparkles className="w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
+                <span>{activeSmartTip.title}</span>
+              </div>
+              {smartTips.length > 1 && (
+                <button
+                  type="button"
+                  onClick={advanceTip}
+                  title="Show next tip"
+                  aria-label="Show next tip"
+                  className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <p className="text-xs font-medium text-[#080E49] dark:text-slate-200 mt-2 leading-relaxed">
+              {activeSmartTip.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push(activeSmartTip.href)}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#3B49DF] dark:text-[#8D9AFA] hover:underline self-start"
+            >
+              <span>{activeSmartTip.actionLabel}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
@@ -520,14 +757,30 @@ export default function ExpensesPage() {
           <SegmentedDonutCard
             title="Expense breakdown"
             subtitle={
-              hasAnyActiveFilter
+              searchTerm || selectedWallet !== 'ALL'
                 ? 'Filtered spending share'
                 : `Spending by category in ${currentMonthName}`
             }
-            items={categoryDonutItems}
+            items={mobileDonutItems}
             centerLabel="Total spent"
-            totalOverride={totalFilteredExpense}
+            totalOverride={breakdownTotal}
             emptyText={`No expenses recorded in ${currentMonthName} yet.`}
+            selectedId={selectedCategories.length === 1 ? selectedCategories[0] : null}
+            onSelectItem={(id) => setSelectedCategories(id ? [id] : [])}
+            topStrip={
+              breakdownTopCategory ? (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-slate-100 tabular-nums max-w-full">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: breakdownTopCategory.color || '#BE123C' }}
+                  />
+                  <span className="truncate">
+                    Top: {breakdownTopCategory.name} ({breakdownTopCategory.count}) ·{' '}
+                    {formatMMK(breakdownTopCategory.total)} · {breakdownTopPct}% share
+                  </span>
+                </div>
+              ) : undefined
+            }
             className="w-full"
             heightClass="h-44 sm:h-48"
           />
@@ -557,63 +810,39 @@ export default function ExpensesPage() {
             )}
           </div>
 
-          {/* Donut Ring centered */}
-          <div className="relative isolate h-44 w-44 mx-auto">
-            <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-              <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                Total spent
-              </span>
-              <span className="text-lg font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight mt-0.5">
-                {formatCompactMMK(breakdownTotal)}
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                MMK
-              </span>
-            </div>
-            <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-              <PieChart>
-                <Pie
-                  data={mobileChartData}
-                  dataKey="total"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius="69%"
-                  outerRadius="92%"
-                  paddingAngle={breakdownItems.length > 1 ? 4 : 0}
-                  cornerRadius={breakdownItems.length > 0 ? 8 : 0}
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}
-                  onClick={(_, idx) => {
-                    const target = mobileChartData[idx];
-                    if (target && target.id !== '__empty__') {
-                      toggleLegendCategory(target.id);
-                    }
-                  }}
-                >
-                  {mobileChartData.map((entry) => {
-                    const isEmpty = entry.id === '__empty__';
-                    const isDimmed =
-                      !isEmpty &&
-                      selectedCategories.length > 0 &&
-                      !selectedCategories.includes(entry.id);
-                    return (
-                      <Cell
-                        key={entry.id}
-                        fill={isEmpty ? 'currentColor' : entry.color}
-                        fillOpacity={isDimmed ? 0.28 : 1}
-                        className={
-                          isEmpty
-                            ? 'text-[#ECEEF6] dark:text-[#1C2242]'
-                            : 'cursor-pointer transition-opacity duration-150'
-                        }
-                      />
-                    );
-                  })}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
+          {/* Pill-Rounded Interactive Donut Ring */}
+          <div className="flex flex-col items-center gap-2">
+            <SegmentedDonutRing
+              items={mobileDonutItems}
+              centerLabel="Total spent"
+              totalOverride={breakdownTotal}
+              sizeClass="h-44 w-44"
+              activeId={selectedCategories.length === 1 ? selectedCategories[0] : null}
+              onSliceClick={(item) => toggleLegendCategory(item.id)}
+              showHoverTooltip={false}
+            />
+
+            {/* Mobile Tap-to-Reveal Exact MMK Readout */}
+            {activeMobileBreakdownItem && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategories([])}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+              >
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: activeMobileBreakdownItem.color }}
+                />
+                <span className="truncate">{activeMobileBreakdownItem.name}</span>
+                <span className="text-slate-400">·</span>
+                <span className="whitespace-nowrap">{formatMMK(activeMobileBreakdownItem.total)}</span>
+                {breakdownTotal > 0 && (
+                  <span className="text-slate-400 font-semibold">
+                    ({Math.round((activeMobileBreakdownItem.total / breakdownTotal) * 100)}%)
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           {/* Absorbed Top category compact strip right above the legend */}
@@ -641,43 +870,49 @@ export default function ExpensesPage() {
           {/* Interactive Synced Legend */}
           {breakdownItems.length > 0 ? (
             <div className="space-y-1.5">
-              {visibleLegendItems.map((item) => {
-                const pct =
-                  breakdownTotal > 0 ? Math.round((item.total / breakdownTotal) * 100) : 0;
-                const isSelected = selectedCategories.includes(item.id);
-                const isDimmed = selectedCategories.length > 0 && !isSelected;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleLegendCategory(item.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-all ${
-                      isSelected
-                        ? 'bg-[#F3F4FF] dark:bg-[#141936] ring-1 ring-[#3B49DF]/40'
-                        : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
-                    } ${isDimmed ? 'opacity-50' : 'opacity-100'}`}
-                  >
-                    <span className="flex items-center space-x-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span
-                        className={`text-xs truncate ${
-                          isSelected
-                            ? 'font-bold text-[#080E49] dark:text-white'
-                            : 'font-medium text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {item.name}
+              <div
+                className={`space-y-1.5 ${
+                  showAllLegend ? 'max-h-[192px] overflow-y-auto pr-1' : ''
+                }`}
+              >
+                {visibleLegendItems.map((item) => {
+                  const pct =
+                    breakdownTotal > 0 ? Math.round((item.total / breakdownTotal) * 100) : 0;
+                  const isSelected = selectedCategories.includes(item.id);
+                  const isDimmed = selectedCategories.length > 0 && !isSelected;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleLegendCategory(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-all ${
+                        isSelected
+                          ? 'bg-[#F3F4FF] dark:bg-[#141936] ring-1 ring-[#3B49DF]/40'
+                          : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                      } ${isDimmed ? 'opacity-50' : 'opacity-100'}`}
+                    >
+                      <span className="flex items-center space-x-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span
+                          className={`text-xs truncate ${
+                            isSelected
+                              ? 'font-bold text-[#080E49] dark:text-white'
+                              : 'font-medium text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {item.name}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
-                      {pct}%
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
+                        {pct}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
               {hiddenLegendCount > 0 && (
                 <button

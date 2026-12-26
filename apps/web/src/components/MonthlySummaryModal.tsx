@@ -338,6 +338,15 @@ export function MonthlySummaryModal({
   const totalLiquid = Number(
     insights?.totalWalletBalance ?? totalEndingBalance ?? 0
   );
+  const totalBudgetLimit = Number(
+    insights?.expectedInsight?.totalExpense ?? totalPlannedActiveBudget ?? 0
+  );
+  const budgetVariance = totalBudgetLimit - actualExpense;
+  const isOverBudget = totalBudgetLimit > 0 && budgetVariance < 0;
+  const savingsRate =
+    actualIncome > 0
+      ? Math.round(((actualIncome - actualExpense) / actualIncome) * 100)
+      : 0;
 
   // Expense breakdown categories with fallback to budget actual expense
   const expenseBreakdown = (insights?.categoryBreakdown && insights.categoryBreakdown.length > 0)
@@ -466,48 +475,75 @@ export function MonthlySummaryModal({
                   </div>
 
                   {/* Executive KPI Performance Ribbon */}
-                  <div className="pdf-kpi-grid grid grid-cols-2 sm:grid-cols-4 gap-3.5 tabular-nums">
+                  <div className="pdf-kpi-grid grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                     <div className="bg-[#F6F7FB] border border-[#E7E9F2] rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#0F766E] flex items-center space-x-1">
-                        <TrendingUp className="w-3.5 h-3.5" />
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#0F766E] flex items-center space-x-1">
+                        <TrendingUp className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>Total Income</span>
                       </div>
-                      <div className="text-lg sm:text-xl font-black text-[#0F766E]">
+                      <div className="text-base sm:text-[17px] font-black text-[#0F766E] whitespace-nowrap">
                         {formatMMK(actualIncome)}
                       </div>
+                      <div className="text-[10px] font-medium text-slate-500">
+                        {actualIncome > 0 ? `Savings rate: ${savingsRate}%` : 'No income recorded'}
+                      </div>
                     </div>
 
                     <div className="bg-[#F6F7FB] border border-[#E7E9F2] rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#BE123C] flex items-center space-x-1">
-                        <TrendingDown className="w-3.5 h-3.5" />
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#BE123C] flex items-center space-x-1">
+                        <TrendingDown className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>Total Expense</span>
                       </div>
-                      <div className="text-lg sm:text-xl font-black text-[#BE123C]">
+                      <div className="text-base sm:text-[17px] font-black text-[#BE123C] whitespace-nowrap">
                         {formatMMK(actualExpense)}
                       </div>
+                      {totalBudgetLimit > 0 ? (
+                        <div className="text-[10px] leading-snug space-y-0.5">
+                          <div className="text-slate-500">
+                            Budget: <strong className="text-[#080E49]">{formatMMK(totalBudgetLimit)}</strong>
+                          </div>
+                          <div
+                            className={`font-bold ${
+                              isOverBudget ? 'text-[#BE123C]' : 'text-[#0F766E]'
+                            }`}
+                          >
+                            {isOverBudget
+                              ? `Over budget by ${formatMMK(Math.abs(budgetVariance))}`
+                              : `Saved ${formatMMK(budgetVariance)}`}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-[10px] text-slate-500">No monthly budget set</div>
+                      )}
                     </div>
 
                     <div className="bg-[#F6F7FB] border border-[#E7E9F2] rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 flex items-center space-x-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Net Savings</span>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Net Leftover</span>
                       </div>
                       <div
-                        className={`text-lg sm:text-xl font-black ${
+                        className={`text-base sm:text-[17px] font-black whitespace-nowrap ${
                           netSurplus >= 0 ? 'text-[#080E49]' : 'text-[#BE123C]'
                         }`}
                       >
                         {formatMMK(netSurplus)}
                       </div>
+                      <div className="text-[10px] font-medium text-slate-500">
+                        {netSurplus >= 0 ? 'Left after expenses' : 'Spent more than income'}
+                      </div>
                     </div>
 
                     <div className="bg-[#F6F7FB] border border-[#E7E9F2] rounded-xl p-3.5 space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#080E49] flex items-center space-x-1">
-                        <Wallet className="w-3.5 h-3.5" />
-                        <span>Total Liquid</span>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#080E49] flex items-center space-x-1">
+                        <Wallet className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Wallet Balance</span>
                       </div>
-                      <div className="text-lg sm:text-xl font-black text-[#080E49]">
+                      <div className="text-base sm:text-[17px] font-black text-[#080E49] whitespace-nowrap">
                         {formatMMK(totalLiquid)}
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-500">
+                        Start of {monthLabel.slice(0, 3)}: {formatMMK(totalStartingBalance)}
                       </div>
                     </div>
                   </div>

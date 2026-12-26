@@ -148,3 +148,15 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Remove ugly browser focus boxes & tap flash on SVG charts on mobile */
+.recharts-wrapper,
+.recharts-surface,
+.recharts-layer,
+.recharts-sector,
+svg:focus,
+circle:focus,
+path:focus {
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}

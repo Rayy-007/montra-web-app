@@ -23,9 +23,6 @@ import {
   Area,
   BarChart,
   Bar,
-  PieChart,
-  Pie,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -40,7 +37,7 @@ import { AddExpenseModal } from '../components/AddExpenseModal';
 import { AddIncomeModal } from '../components/AddIncomeModal';
 import { TransferModal } from '../components/TransferModal';
 import { MonthlySummaryModal } from '../components/MonthlySummaryModal';
-import { SegmentedDonutCard } from '../components/SegmentedDonutCard';
+import { SegmentedDonutCard, SegmentedDonutRing } from '../components/SegmentedDonutCard';
 import { WalletLogo } from '../components/WalletLogo';
 import { ProgressLoading } from '../components/ProgressLoading';
 import { InfoTooltip } from '../components/InfoTooltip';
@@ -293,8 +290,11 @@ export default function DashboardPage() {
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
+  const [activeBudgetSliceId, setActiveBudgetSliceId] = useState<string | null>(null);
+  const [showAllMobileBudget, setShowAllMobileBudget] = useState(false);
 
   const [timelineMode, setTimelineMode] = useState<TimelineMode>('CUMULATIVE');
+  const [donutMode, setDonutMode] = useState<'BUDGET' | 'EXPENSE'>('BUDGET');
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
   const [dailySeries, setDailySeries] = useState<DailySpendPoint[]>([]);
   const [prevInsights, setPrevInsights] = useState<InsightsData | null>(null);
@@ -310,10 +310,25 @@ export default function DashboardPage() {
       if (localStorage.getItem('montra-hide-balance') === 'true') {
         setHideBalance(true);
       }
+      const savedDonutMode = localStorage.getItem('montra-dashboard-donut-mode');
+      if (savedDonutMode === 'BUDGET' || savedDonutMode === 'EXPENSE') {
+        setDonutMode(savedDonutMode);
+      }
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const handleDonutModeChange = (mode: 'BUDGET' | 'EXPENSE') => {
+    setDonutMode(mode);
+    setActiveBudgetSliceId(null);
+    setShowAllMobileBudget(false);
+    try {
+      localStorage.setItem('montra-dashboard-donut-mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const toggleHideBalance = () => {
     setHideBalance((prev) => {
@@ -459,25 +474,33 @@ export default function DashboardPage() {
     };
   }, [dailySeries, month, year, budgetLimit, timelineMode]);
 
-  // Budget Donut Ring data: show planned budgets when set, else actual expense categories
-  const budgetDonutItems = useMemo(() => {
-    const planned = budgetCategories
-      .filter((c) => Number(c.plannedAmount) > 0)
-      .map((c) => ({
+  // Separate Budget Limits vs Expense Breakdown datasets so user can switch between them
+  const plannedBudgetDonutItems = useMemo(
+    () =>
+      budgetCategories
+        .filter((c) => Number(c.plannedAmount) > 0)
+        .map((c) => ({
+          id: c.categoryId,
+          name: c.categoryName,
+          value: Number(c.plannedAmount),
+          color: c.color,
+        })),
+    [budgetCategories]
+  );
+
+  const expenseBreakdownDonutItems = useMemo(
+    () =>
+      (insights?.categoryBreakdown || []).map((c) => ({
         id: c.categoryId,
         name: c.categoryName,
-        value: Number(c.plannedAmount),
+        value: Number(c.amount),
         color: c.color,
-      }));
-    if (planned.length > 0) return planned;
+      })),
+    [insights?.categoryBreakdown]
+  );
 
-    return (insights?.categoryBreakdown || []).map((c) => ({
-      id: c.categoryId,
-      name: c.categoryName,
-      value: Number(c.amount),
-      color: c.color,
-    }));
-  }, [budgetCategories, insights?.categoryBreakdown]);
+  const budgetDonutItems =
+    donutMode === 'BUDGET' ? plannedBudgetDonutItems : expenseBreakdownDonutItems;
 
   // Normalized positive donut slices for mobile combined Budget & Goals card
   const mobileDonutData = useMemo(() => {
@@ -519,10 +542,13 @@ export default function DashboardPage() {
 
   const lineStrokeColor = isOverBudget ? '#BE123C' : '#3B49DF';
   const hasPlannedBudget = budgetCategories.some((c) => Number(c.plannedAmount) > 0);
-  const mobileChartData =
-    mobileDonutData.items.length > 0
-      ? mobileDonutData.items
-      : [{ id: '__empty__', name: 'Empty', value: 1, normalizedColor: '#ECEEF6' }];
+  const activeMobileBudgetItem = activeBudgetSliceId
+    ? mobileDonutData.items.find((i) => i.id === activeBudgetSliceId) || null
+    : null;
+  const visibleMobileBudgetItems = showAllMobileBudget
+    ? mobileDonutData.items
+    : mobileDonutData.items.slice(0, 4);
+  const hiddenMobileBudgetCount = Math.max(0, mobileDonutData.items.length - 4);
 
   const getTransactionRoute = (type?: string) => {
     if (type === 'INCOME') return '/incomes';
@@ -1118,17 +1144,53 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Desktop-Only Right: Budget Segmented Donut Card */}
+        {/* Desktop-Only Right: Switchable Budget / Expense Breakdown Segmented Donut Card */}
         <div className="hidden lg:flex lg:col-span-5">
           <SegmentedDonutCard
-            title="Budget"
-            subtitle={hasPlannedBudget ? `Planned limits for ${currentMonthName}` : `Spending share in ${currentMonthName}`}
+            title={donutMode === 'BUDGET' ? 'Budget' : 'Expense breakdown'}
+            subtitle={
+              donutMode === 'BUDGET'
+                ? hasPlannedBudget
+                  ? `Planned limits for ${currentMonthName}`
+                  : `No planned limits for ${currentMonthName}`
+                : `Spending share in ${currentMonthName}`
+            }
             items={budgetDonutItems}
-            centerLabel={hasPlannedBudget ? 'Total for month' : 'Total spent'}
-            totalOverride={hasPlannedBudget ? budgetLimit : totalExpense}
-            onActionClick={() => router.push('/budgets')}
-            actionLabel="Open Budget"
-            emptyText={`No budget set for ${currentMonthName} yet.`}
+            centerLabel={donutMode === 'BUDGET' ? 'Total for month' : 'Total spent'}
+            totalOverride={donutMode === 'BUDGET' ? budgetLimit : totalExpense}
+            onActionClick={() => router.push(donutMode === 'BUDGET' ? '/budgets' : '/expenses')}
+            actionLabel={donutMode === 'BUDGET' ? 'Open Budget' : 'Open Expense'}
+            emptyText={
+              donutMode === 'BUDGET'
+                ? `No budget set for ${currentMonthName} yet.`
+                : `No expenses recorded in ${currentMonthName} yet.`
+            }
+            headerExtra={
+              <div className="inline-flex p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242]">
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('BUDGET')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'BUDGET'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white'
+                  }`}
+                >
+                  Budget
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('EXPENSE')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'EXPENSE'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white'
+                  }`}
+                >
+                  Expense
+                </button>
+              </div>
+            }
             className="w-full"
             heightClass="h-48 sm:h-52"
           />
@@ -1139,116 +1201,161 @@ export default function DashboardPage() {
       {/* 6. MOBILE-ONLY: Combined Budget and Saving Goals Card             */}
       {/* ================================================================= */}
       <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 space-y-4">
-        {/* Budget Section */}
+        {/* Budget / Expense Section */}
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">
-                Budget
+                {donutMode === 'BUDGET' ? 'Budget' : 'Expense breakdown'}
               </h2>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">
-                {hasPlannedBudget
-                  ? `Planned limits for ${currentMonthName}`
+                {donutMode === 'BUDGET'
+                  ? hasPlannedBudget
+                    ? `Planned limits for ${currentMonthName}`
+                    : `No planned limits for ${currentMonthName}`
                   : `Spending share in ${currentMonthName}`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push('/budgets')}
-              aria-label="Open Budget"
-              className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="inline-flex p-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242]">
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('BUDGET')}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'BUDGET'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Budget
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDonutModeChange('EXPENSE')}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                    donutMode === 'EXPENSE'
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF] text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Expense
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(donutMode === 'BUDGET' ? '/budgets' : '/expenses')}
+                aria-label={donutMode === 'BUDGET' ? 'Open Budget' : 'Open Expense'}
+                className="w-8 h-8 flex-shrink-0 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_128px] gap-3 items-center">
-            {/* Compact Legend */}
+            {/* Compact Interactive Legend */}
             <div className="space-y-1.5 min-w-0">
               {mobileDonutData.items.length > 0 ? (
                 <>
-                  {mobileDonutData.items.slice(0, 4).map((item) => {
-                    const pct =
-                      mobileDonutData.total > 0
-                        ? Math.round((item.value / mobileDonutData.total) * 100)
-                        : 0;
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 min-w-0"
-                      >
-                        <span className="flex items-center space-x-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: item.normalizedColor }}
-                          />
-                          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
-                            {item.name}
+                  <div
+                    className={`space-y-1.5 ${
+                      showAllMobileBudget ? 'max-h-[118px] overflow-y-auto pr-1' : ''
+                    }`}
+                  >
+                    {visibleMobileBudgetItems.map((item) => {
+                      const pct =
+                        mobileDonutData.total > 0
+                          ? Math.round((item.value / mobileDonutData.total) * 100)
+                          : 0;
+                      const isSelected = activeBudgetSliceId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() =>
+                            setActiveBudgetSliceId((prev) => (prev === item.id ? null : item.id))
+                          }
+                          style={{ WebkitTapHighlightColor: 'transparent' }}
+                          className={`w-full flex items-center justify-between gap-2 min-w-0 px-2 py-1 rounded-xl text-left transition-colors touch-manipulation ${
+                            isSelected
+                              ? 'bg-[#F3F4FF] dark:bg-[#141936]'
+                              : 'hover:bg-[#F6F7FB] dark:hover:bg-[#141936]/60'
+                          }`}
+                        >
+                          <span className="flex items-center space-x-2 min-w-0">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: item.normalizedColor }}
+                            />
+                            <span
+                              className={`text-xs truncate ${
+                                isSelected
+                                  ? 'font-bold text-[#080E49] dark:text-white'
+                                  : 'font-medium text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {item.name}
+                            </span>
                           </span>
-                        </span>
-                        <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
-                          {pct}%
-                        </span>
-                      </div>
-                    );
-                  })}
-                  {mobileDonutData.items.length > 4 && (
-                    <div className="text-[11px] text-slate-400 dark:text-slate-500 pl-4 font-medium">
-                      +{mobileDonutData.items.length - 4} more
-                    </div>
+                          <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums flex-shrink-0">
+                            {pct}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {hiddenMobileBudgetCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllMobileBudget((prev) => !prev)}
+                      className="text-[11px] font-semibold text-[#3B49DF] dark:text-[#8D9AFA] pl-2 pt-0.5 hover:underline touch-manipulation"
+                    >
+                      {showAllMobileBudget ? 'Show less' : `+${hiddenMobileBudgetCount} more`}
+                    </button>
                   )}
                 </>
               ) : (
                 <p className="text-xs text-slate-400 dark:text-slate-500">
-                  No budget set for {currentMonthName} yet.
+                  {donutMode === 'BUDGET'
+                    ? `No budget set for ${currentMonthName} yet.`
+                    : `No expenses recorded in ${currentMonthName} yet.`}
                 </p>
               )}
             </div>
 
-            {/* Compact Donut Ring */}
-            <div className="relative isolate h-32 w-32 ml-auto">
-              <div className="absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-                <span className="text-[9px] font-medium text-slate-400 dark:text-slate-500 leading-tight">
-                  {hasPlannedBudget ? 'Total' : 'Spent'}
-                </span>
-                <span className="text-sm font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-none mt-0.5">
-                  {formatCompactMMK(hasPlannedBudget ? budgetLimit : totalExpense)}
-                </span>
-                <span className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 mt-0.5">
-                  MMK
-                </span>
-              </div>
-              <ResponsiveContainer width="100%" height="100%" className="relative z-10">
-                <PieChart>
-                  <Pie
-                    data={mobileChartData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="69%"
-                    outerRadius="92%"
-                    paddingAngle={mobileDonutData.items.length > 1 ? 4 : 0}
-                    cornerRadius={mobileDonutData.items.length > 0 ? 7 : 0}
-                    stroke="none"
-                    startAngle={90}
-                    endAngle={-270}
-                  >
-                    {mobileChartData.map((entry) => {
-                      const isEmpty = entry.id === '__empty__';
-                      return (
-                        <Cell
-                          key={entry.id}
-                          fill={isEmpty ? 'currentColor' : entry.normalizedColor}
-                          className={isEmpty ? 'text-[#ECEEF6] dark:text-[#1C2242]' : ''}
-                        />
-                      );
-                    })}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            {/* Pill-Rounded Interactive Donut Ring */}
+            <SegmentedDonutRing
+              items={mobileDonutData.items}
+              centerLabel={donutMode === 'BUDGET' ? 'Total' : 'Spent'}
+              totalOverride={donutMode === 'BUDGET' ? budgetLimit : totalExpense}
+              sizeClass="h-32 w-32 ml-auto"
+              activeId={activeBudgetSliceId}
+              onActiveChange={(nextId) => setActiveBudgetSliceId(nextId)}
+              showHoverTooltip={false}
+            />
           </div>
+
+          {/* Mobile Tap-to-Reveal Exact MMK Readout */}
+          {activeMobileBudgetItem && (
+            <button
+              type="button"
+              onClick={() => setActiveBudgetSliceId(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-bold text-[#080E49] dark:text-white tabular-nums max-w-full"
+            >
+              <span
+                className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ backgroundColor: activeMobileBudgetItem.normalizedColor }}
+              />
+              <span className="truncate">{activeMobileBudgetItem.name}</span>
+              <span className="text-slate-400">·</span>
+              <span className="whitespace-nowrap">{formatMMK(activeMobileBudgetItem.value)}</span>
+              {mobileDonutData.total > 0 && (
+                <span className="text-slate-400 font-semibold">
+                  ({Math.round((activeMobileBudgetItem.value / mobileDonutData.total) * 100)}%)
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Hairline Divider */}

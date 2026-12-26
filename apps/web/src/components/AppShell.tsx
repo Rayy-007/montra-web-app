@@ -217,7 +217,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           setIsQuickAddOpen(false);
           setIsMoreOpen(false);
         }}
-        className={`flex flex-col items-center justify-center py-2 px-1 transition-colors duration-150 ${
+        style={{ WebkitTapHighlightColor: 'transparent' }}
+        className={`flex flex-col items-center justify-center py-2 px-1 touch-manipulation select-none transition-colors duration-150 ${
           isActive
             ? 'text-[#080E49] dark:text-[#8D9AFA] font-bold'
             : 'text-slate-400 dark:text-slate-500 hover:text-[#080E49] dark:hover:text-slate-200 font-medium'
@@ -275,7 +276,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         aria-label="Primary Sidebar Navigation"
-        className={`hidden md:flex flex-col sticky top-0 h-screen flex-shrink-0 bg-[#F6F7FB] dark:bg-[#0A0E24] border-r border-[#E7E9F2] dark:border-[#1C2242] transition-[width] duration-200 ease-out z-30 ${
+        className={`hidden md:flex flex-col sticky top-0 h-screen flex-shrink-0 bg-[#F6F7FB] dark:bg-[#0A0E24] border-r border-[#E7E9F2] dark:border-[#1C2242] transition-[width] duration-200 ease-out z-40 ${
           collapsed ? 'w-[76px]' : 'w-[232px]'
         }`}
       >
@@ -285,9 +286,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           onClick={toggleCollapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3 top-7 z-40 w-6 h-6 rounded-full bg-white dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] shadow-sm flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-[#080E49] dark:hover:text-white hover:border-[#080E49]/30 transition-colors"
+          className="absolute -right-4 top-4 z-50 w-8 h-8 rounded-full bg-white dark:bg-[#141936] border border-[#CBD0E4] dark:border-[#2C345E] shadow-md flex items-center justify-center text-[#080E49] dark:text-slate-100 hover:bg-[#080E49] hover:text-white hover:border-[#080E49] dark:hover:bg-[#3B49DF] dark:hover:border-[#3B49DF] transition-all cursor-pointer"
         >
-          {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+          {collapsed ? (
+            <ChevronRight className="w-4 h-4" strokeWidth={2.25} />
+          ) : (
+            <ChevronLeft className="w-4 h-4" strokeWidth={2.25} />
+          )}
         </button>
 
         {/* Brand Header */}
@@ -641,7 +646,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {/* Animated Circular Arc Quick-Add Buttons (origin = exact center of + button) */}
         <div
           aria-hidden={!isQuickAddOpen}
-          className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 w-0 h-0 ${
+          className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-[55] w-0 h-0 ${
             isQuickAddOpen ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         >
@@ -659,11 +664,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     : 'translate(-50%, -50%) translate(0px, 0px) scale(0.25)',
                   opacity: isQuickAddOpen ? 1 : 0,
                   transitionDelay: action.delay,
+                  WebkitTapHighlightColor: 'transparent',
                   transitionTimingFunction: isQuickAddOpen
                     ? 'cubic-bezier(0.34, 1.56, 0.64, 1)'
                     : 'cubic-bezier(0.4, 0, 0.2, 1)',
                 }}
-                className="absolute top-0 left-0 flex flex-col items-center transition-[transform,opacity] duration-300 group focus:outline-none"
+                className={`absolute top-0 left-0 flex flex-col items-center touch-manipulation select-none transition-[transform,opacity] duration-300 group focus:outline-none ${
+                  isQuickAddOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
               >
                 <span className="w-[58px] h-[58px] rounded-full bg-white dark:bg-[#141936] border border-white/80 dark:border-[#2B3564] shadow-[0_12px_28px_rgba(8,14,73,0.22)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.55)] flex items-center justify-center group-active:scale-95 transition-transform">
                   <Icon className={`w-6 h-6 ${action.iconClass}`} />
@@ -753,7 +761,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 />
               </div>
 
-              {/* Centered Floating + / × Animated Button */}
+              {/* Centered Floating + / × Animated Button (z-30 strictly above tab bar grid!) */}
               <button
                 type="button"
                 onClick={() => {
@@ -762,8 +770,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 }}
                 aria-label={isQuickAddOpen ? 'Close quick add' : 'Quick add transaction'}
                 aria-expanded={isQuickAddOpen}
-                style={{ transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }}
-                className={`absolute left-1/2 -translate-x-1/2 -top-7 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-[0_10px_24px_rgba(8,14,73,0.28)] dark:shadow-[0_10px_24px_rgba(59,73,223,0.45)] transition-all duration-300 active:scale-95 ${
+                style={{
+                  transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+                className={`absolute left-1/2 -translate-x-1/2 -top-7 z-30 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-[0_10px_24px_rgba(8,14,73,0.28)] dark:shadow-[0_10px_24px_rgba(59,73,223,0.45)] transition-all duration-300 active:scale-95 touch-manipulation select-none focus:outline-none ${
                   isQuickAddOpen
                     ? 'bg-[#080E49] dark:bg-[#5B6CF9] rotate-45 scale-105'
                     : 'bg-[#080E49] dark:bg-[#3B49DF] rotate-0'
@@ -773,10 +784,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </button>
 
               {/* Four Primary Slots: Home | Expense | (+) | Wallet | More */}
-              <div className="relative z-10 h-full grid grid-cols-[1fr_1fr_76px_1fr_1fr] items-center max-w-md mx-auto px-2">
-                {MOBILE_LEFT_TABS.map(renderMobileTab)}
-                <div aria-hidden="true" />
-                {renderMobileTab(MOBILE_RIGHT_TAB)}
+              <div className="relative z-10 h-full grid grid-cols-[1fr_1fr_76px_1fr_1fr] items-center max-w-md mx-auto px-2 pointer-events-none">
+                <div className="pointer-events-auto">{renderMobileTab(MOBILE_LEFT_TABS[0])}</div>
+                <div className="pointer-events-auto">{renderMobileTab(MOBILE_LEFT_TABS[1])}</div>
+                <div aria-hidden="true" className="pointer-events-none" />
+                <div className="pointer-events-auto">{renderMobileTab(MOBILE_RIGHT_TAB)}</div>
                 <button
                   type="button"
                   onClick={() => {
@@ -784,7 +796,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     setIsMoreOpen((prev) => !prev);
                   }}
                   aria-expanded={isMoreOpen}
-                  className={`flex flex-col items-center justify-center py-2 px-1 transition-colors duration-150 ${
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
+                  className={`pointer-events-auto flex flex-col items-center justify-center py-2 px-1 touch-manipulation select-none transition-colors duration-150 ${
                     isMoreActive || isMoreOpen
                       ? 'text-[#080E49] dark:text-[#8D9AFA] font-bold'
                       : 'text-slate-400 dark:text-slate-500 hover:text-[#080E49] dark:hover:text-slate-200 font-medium'
