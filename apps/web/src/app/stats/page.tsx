@@ -516,8 +516,8 @@ function MonthlyStatsView({
   const hiddenMobileCatCount = Math.max(0, spentCategories.length - 6);
   const visibleDesktopCategories = showAllDesktopCats
     ? spentCategories
-    : spentCategories.slice(0, 6);
-  const hiddenDesktopCatCount = Math.max(0, spentCategories.length - 6);
+    : spentCategories.slice(0, 5);
+  const hiddenDesktopCatCount = Math.max(0, spentCategories.length - 5);
 
   const budgetComparisonData = categoryBreakdown
     .filter((c) => c.plannedAmount > 0 || c.amount > 0)
@@ -771,11 +771,11 @@ function MonthlyStatsView({
                 )}
               </div>
 
-              {/* Desktop expandable legend (fixed height + internal scroll when expanded) */}
+              {/* Desktop expandable legend (fixed height matching 5 rows + internal scroll when expanded) */}
               <div className="hidden md:block space-y-2 pb-1">
                 <div
-                  className={`space-y-2 ${
-                    showAllDesktopCats ? 'max-h-[248px] overflow-y-auto pr-1.5' : 'pr-1.5'
+                  className={`space-y-2 max-h-[234px] pr-1.5 ${
+                    showAllDesktopCats ? 'overflow-y-auto' : 'overflow-y-hidden'
                   }`}
                 >
                   {visibleDesktopCategories.map((cat) => {
@@ -831,12 +831,12 @@ function MonthlyStatsView({
           )}
         </div>
 
-        {/* 4. Daily spending rhythm Card */}
+        {/* 4. Daily spending Card */}
         <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
-                {dailyMode === 'FLOW' ? 'Money flow' : 'Daily spending rhythm'}
+                {dailyMode === 'FLOW' ? 'Money flow' : 'Daily spending'}
               </h2>
               <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
                 {dailyMode === 'FLOW'
@@ -1160,6 +1160,12 @@ function YearlyStatsView({
 }) {
   const [activeYearCatId, setActiveYearCatId] = useState<string | null>(null);
   const [showAllYearCats, setShowAllYearCats] = useState(false);
+  const [selectedMonthPt, setSelectedMonthPt] = useState<{
+    month: number;
+    label: string;
+    income: number;
+    expense: number;
+  } | null>(null);
   const { summary, monthlySeries, categoryBreakdown } = stats;
   const topCategories = categoryBreakdown.filter((c) => c.amount > 0);
   const yearDonutItems = topCategories.map((c) => ({
@@ -1171,19 +1177,87 @@ function YearlyStatsView({
   const activeYearCat = activeYearCatId
     ? topCategories.find((c) => c.categoryId === activeYearCatId) || null
     : null;
-  const visibleYearCategories = showAllYearCats ? topCategories : topCategories.slice(0, 6);
-  const hiddenYearCatCount = Math.max(0, topCategories.length - 6);
+  const visibleYearCategories = showAllYearCats ? topCategories : topCategories.slice(0, 5);
+  const hiddenYearCatCount = Math.max(0, topCategories.length - 5);
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* Annual KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4">
-        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+      {/* MOBILE Single Summary Card (matching By Month view!) */}
+      <div className="md:hidden bg-white dark:bg-[#0B0F26] rounded-3xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
+        <div>
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span>{summary.year} expense</span>
+            <span className="tabular-nums">
+              Avg / mo:{' '}
+              <strong className="text-[#080E49] dark:text-slate-200">
+                {formatMMK(summary.avgMonthlyExpense)}
+              </strong>
+            </span>
+          </div>
+          <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tracking-tight tabular-nums">
+            {formatMMK(summary.totalExpense)}
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#E7E9F2] dark:divide-[#1C2242] border-t border-[#E7E9F2] dark:border-[#1C2242]">
+          <div className="py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">
+                {summary.year} income
+              </div>
+              <div className="text-[11px] text-slate-400">
+                {summary.highestIncomeMonth
+                  ? `Best: ${summary.highestIncomeMonth.label} (${formatCompactAxis(summary.highestIncomeMonth.amount)})`
+                  : 'No income recorded'}
+              </div>
+            </div>
+            <div className="text-sm font-black text-[#0F766E] dark:text-teal-400 whitespace-nowrap">
+              {formatMMK(summary.totalIncome)}
+            </div>
+          </div>
+
+          <div className="py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">Yearly leftover</div>
+              <div className="text-[11px] text-slate-400">
+                Yearly savings rate: {summary.savingsRate}%
+              </div>
+            </div>
+            <div
+              className={`text-sm font-black whitespace-nowrap ${
+                summary.netCashflow >= 0
+                  ? 'text-[#080E49] dark:text-white'
+                  : 'text-[#BE123C] dark:text-rose-400'
+              }`}
+            >
+              {formatMMK(summary.netCashflow)}
+            </div>
+          </div>
+
+          <div className="pt-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">Total saved</div>
+              <div className="text-[11px] text-slate-400">
+                {summary.highestSpendMonth
+                  ? `Highest: ${summary.highestSpendMonth.label} (${formatCompactAxis(summary.highestSpendMonth.amount)})`
+                  : 'No expenses recorded'}
+              </div>
+            </div>
+            <div className="text-sm font-black text-[#27348B] dark:text-[#8D9AFA] whitespace-nowrap">
+              {formatMMK(summary.totalSaved)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP Annual KPI Summary Strip (Unchanged V1) */}
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>{summary.year} income</span>
             <TrendingUp className="w-4 h-4 text-[#0F766E] dark:text-teal-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
             {formatMMK(summary.totalIncome)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -1193,12 +1267,12 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>{summary.year} expense</span>
             <TrendingDown className="w-4 h-4 text-[#BE123C] dark:text-rose-400" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
             {formatMMK(summary.totalExpense)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -1206,13 +1280,13 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Yearly leftover</span>
             <BarChart3 className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA]" />
           </div>
           <div
-            className={`text-lg sm:text-2xl font-black mt-1.5 tabular-nums ${
+            className={`text-2xl font-black mt-1.5 tabular-nums ${
               summary.netCashflow >= 0 ? 'text-[#080E49] dark:text-white' : 'text-[#BE123C] dark:text-rose-400'
             }`}
           >
@@ -1223,12 +1297,12 @@ function YearlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-4 sm:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Total saved</span>
             <PiggyBank className="w-4 h-4 text-[#27348B] dark:text-[#8D9AFA]" />
           </div>
-          <div className="text-lg sm:text-2xl font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums">
+          <div className="text-2xl font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums">
             {formatMMK(summary.totalSaved)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -1239,7 +1313,7 @@ function YearlyStatsView({
         </div>
       </div>
 
-      {/* Hero Chart: Money Flow (Jan..Dec) */}
+      {/* Hero Chart: Money Flow (Jan..Dec) — click/tap selects month with explicit Open button */}
       <div className="bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -1247,7 +1321,7 @@ function YearlyStatsView({
               Money flow ({summary.year})
             </h2>
             <p className="text-xs text-slate-400 dark:text-slate-500">
-              Income vs. Expense each month • Click any bar or row below to drill in
+              Income vs. Expense each month • Tap a bar to inspect or open
             </p>
           </div>
           <div className="flex items-center space-x-3 text-[11px] font-semibold">
@@ -1262,6 +1336,31 @@ function YearlyStatsView({
           </div>
         </div>
 
+        {/* Selected Month Action Strip (prevents accidental tap navigation) */}
+        {selectedMonthPt && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-bold text-[#080E49] dark:text-white">
+                {selectedMonthPt.label} {summary.year}
+              </span>
+              <span className="font-semibold text-[#0F766E] dark:text-teal-400">
+                +{formatMMK(selectedMonthPt.income)}
+              </span>
+              <span className="font-semibold text-[#BE123C] dark:text-rose-400">
+                -{formatMMK(selectedMonthPt.expense)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelectMonth(selectedMonthPt.month)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-[11px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              <span>Open {selectedMonthPt.label}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -1269,7 +1368,14 @@ function YearlyStatsView({
               margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
               onClick={(state: any) => {
                 const payload = state?.activePayload?.[0]?.payload;
-                if (payload?.month) onSelectMonth(payload.month);
+                if (payload?.month) {
+                  setSelectedMonthPt({
+                    month: payload.month,
+                    label: payload.label,
+                    income: Number(payload.income || 0),
+                    expense: Number(payload.expense || 0),
+                  });
+                }
               }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
@@ -1365,8 +1471,8 @@ function YearlyStatsView({
 
               <div className="space-y-1.5 pb-1">
                 <div
-                  className={`space-y-1.5 ${
-                    showAllYearCats ? 'max-h-[248px] overflow-y-auto pr-1.5' : 'pr-1.5'
+                  className={`space-y-1.5 max-h-[226px] pr-1.5 ${
+                    showAllYearCats ? 'overflow-y-auto' : 'overflow-y-hidden'
                   }`}
                 >
                   {visibleYearCategories.map((cat) => {
