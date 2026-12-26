@@ -20,6 +20,7 @@ import {
   X,
   Check,
   Sparkles,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinancialContext';
@@ -34,6 +35,7 @@ import { ProgressLoading } from '../../components/ProgressLoading';
 import { InfoTooltip } from '../../components/InfoTooltip';
 import { SegmentedDonutCard, SegmentedDonutRing } from '../../components/SegmentedDonutCard';
 import { useToast } from '../../context/ToastContext';
+import { buildSmartTips, SmartTipGoal } from '../../lib/smartTip';
 import api from '../../lib/api';
 
 type SortOption = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc';
@@ -79,6 +81,22 @@ export default function ExpensesPage() {
   const [deleteTxError, setDeleteTxError] = useState<string | null>(null);
   const [smashingTxId, setSmashingTxId] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  // Smart rotating tip state (rotates on every page visit/refresh + Refresh button / ↻ tap)
+  const [primaryGoal, setPrimaryGoal] = useState<SmartTipGoal | null>(null);
+  const [tipOffset, setTipOffset] = useState(0);
+
+  useEffect(() => {
+    try {
+      const storageKey = 'montra-smart-tip-idx';
+      const last = Number(localStorage.getItem(storageKey) ?? -1);
+      const next = Number.isFinite(last) ? (last + 1) % 1000 : 0;
+      localStorage.setItem(storageKey, String(next));
+      setTipOffset(next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Filter & Sort State (multi-category array; empty = ALL)
   const [searchTerm, setSearchTerm] = useState('');
@@ -147,6 +165,40 @@ export default function ExpensesPage() {
     window.addEventListener('montra:data-updated', handleGlobalUpdate);
     return () => window.removeEventListener('montra:data-updated', handleGlobalUpdate);
   }, [user, month, year]);
+
+  // Lightweight fetch for the primary savings goal used in the Wallet-to-Goal smart tip
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .get(`/savings?month=${month}&year=${year}`)
+      .then((res) => {
+        if (!active) return;
+        const goals: SmartTipGoal[] = res.data?.goals || [];
+        const uncompleted = goals.find(
+          (g) => !g.targetAmount || Number(g.totalSaved) < Number(g.targetAmount)
+        );
+        setPrimaryGoal(uncompleted || goals[0] || null);
+      })
+      .catch(() => {
+        // non-blocking hint data
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, month, year]);
+
+  const advanceTip = () => {
+    setTipOffset((prev) => {
+      const next = (prev + 1) % 1000;
+      try {
+        localStorage.setItem('montra-smart-tip-idx', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const openFilterSheet = () => {
     setDraftWallet(selectedWallet);
@@ -370,6 +422,48 @@ export default function ExpensesPage() {
     [breakdownItems]
   );
 
+  // Derived totals & smart priority tips MUST live above any early return (Rules of Hooks)
+  const totalBudgetLimit = Number(insights?.expectedInsight?.totalExpense || 0);
+  const totalMonthIncome = Number(insights?.actualInsight?.totalIncome || 0);
+  const totalMonthExpense = Number(
+    insights?.actualInsight?.totalExpense ?? totalFilteredExpense
+  );
+  const totalWalletBalance = Number(insights?.totalWalletBalance || 0);
+  const budgetLeftAmount = totalBudgetLimit - totalMonthExpense;
+  const isOverBudgetLimit = totalBudgetLimit > 0 && budgetLeftAmount < 0;
+
+  const smartTips = useMemo(
+    () =>
+      buildSmartTips({
+        month,
+        year,
+        totalIncome: totalMonthIncome,
+        totalExpense: totalMonthExpense,
+        totalBudgetLimit,
+        totalWalletBalance,
+        topCategory: breakdownTopCategory
+          ? {
+              id: breakdownTopCategory.id,
+              name: breakdownTopCategory.name,
+              total: breakdownTopCategory.total,
+              count: breakdownTopCategory.count,
+            }
+          : null,
+        primaryGoal,
+      }),
+    [
+      month,
+      year,
+      totalMonthIncome,
+      totalMonthExpense,
+      totalBudgetLimit,
+      totalWalletBalance,
+      breakdownTopCategory,
+      primaryGoal,
+    ]
+  );
+  const activeSmartTip = smartTips[tipOffset % smartTips.length];
+
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -379,12 +473,6 @@ export default function ExpensesPage() {
   }
 
   const currentMonthName = MONTHS.find((m) => m.value === month)?.label || 'Month';
-  const totalBudgetLimit = Number(insights?.expectedInsight?.totalExpense || 0);
-  const totalMonthExpense = Number(
-    insights?.actualInsight?.totalExpense ?? totalFilteredExpense
-  );
-  const budgetLeftAmount = totalBudgetLimit - totalMonthExpense;
-  const isOverBudgetLimit = totalBudgetLimit > 0 && budgetLeftAmount < 0;
   const currentSortKey = `${sortBy}-${sortOrder}` as SortOption;
   const isNonDefaultSort = currentSortKey !== 'date-desc';
   const activeFilterCount =
@@ -443,6 +531,7 @@ export default function ExpensesPage() {
             onClick={() => {
               loadTransactions(true);
               refreshData();
+              advanceTip();
             }}
             disabled={isRefreshing || loading}
             title="Refresh expenses data"
@@ -520,14 +609,36 @@ export default function ExpensesPage() {
               )}
             </div>
 
-            <div className="border-l border-[#E7E9F2] dark:border-[#1C2242] pl-3 min-w-0">
-              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center space-x-1">
-                <Sparkles className="w-3 h-3 text-[#3B49DF] dark:text-[#8D9AFA] flex-shrink-0" />
-                <span>Smart tip</span>
+            <div className="border-l border-[#E7E9F2] dark:border-[#1C2242] pl-3 min-w-0 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center space-x-1 min-w-0">
+                  <Sparkles className="w-3 h-3 text-[#3B49DF] dark:text-[#8D9AFA] flex-shrink-0" />
+                  <span className="truncate">{activeSmartTip.title}</span>
+                </div>
+                {smartTips.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={advanceTip}
+                    aria-label="Next smart tip"
+                    className="p-0.5 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white flex-shrink-0 touch-manipulation"
+                  >
+                    <RotateCw className="w-2.5 h-2.5" />
+                  </button>
+                )}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                Daily saving insight coming soon.
-              </p>
+              <button
+                type="button"
+                onClick={() => router.push(activeSmartTip.href)}
+                className="text-left mt-1 group"
+              >
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-3">
+                  {activeSmartTip.message}
+                </p>
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#3B49DF] dark:text-[#8D9AFA] mt-1">
+                  <span>{activeSmartTip.actionLabel}</span>
+                  <ChevronRight className="w-3 h-3" />
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -608,18 +719,36 @@ export default function ExpensesPage() {
             )}
           </div>
 
-          {/* Box 3: Smart Saving Tip (placeholder until rules are finalized) */}
+          {/* Box 3: Smart Rotating Saving Nudge */}
           <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] flex flex-col justify-between">
-            <div className="flex items-center space-x-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <Sparkles className="w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
-              <span>Smart tip</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <Sparkles className="w-3.5 h-3.5 text-[#3B49DF] dark:text-[#8D9AFA]" />
+                <span>{activeSmartTip.title}</span>
+              </div>
+              {smartTips.length > 1 && (
+                <button
+                  type="button"
+                  onClick={advanceTip}
+                  title="Show next tip"
+                  aria-label="Show next tip"
+                  className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-            <p className="text-sm font-semibold text-[#080E49] dark:text-slate-200 mt-2 leading-snug">
-              Daily spending &amp; saving nudge coming soon.
+            <p className="text-xs font-medium text-[#080E49] dark:text-slate-200 mt-2 leading-relaxed">
+              {activeSmartTip.message}
             </p>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              Personalized based on your monthly pace.
-            </p>
+            <button
+              type="button"
+              onClick={() => router.push(activeSmartTip.href)}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#3B49DF] dark:text-[#8D9AFA] hover:underline self-start"
+            >
+              <span>{activeSmartTip.actionLabel}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
