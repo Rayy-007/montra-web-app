@@ -24,6 +24,7 @@ import {
   Moon,
   Download,
   ArrowLeftRight,
+  UserCircle,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +33,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { MONTHS } from '../lib/utils';
 import { Logo } from './Logo';
+import { UserAvatar } from './UserAvatar';
 import { MonthlySummaryModal } from './MonthlySummaryModal';
 import { AddExpenseModal } from './AddExpenseModal';
 import { AddIncomeModal } from './AddIncomeModal';
@@ -51,6 +53,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Goals', href: '/savings', icon: Target },
   { label: 'Wallet', href: '/wallets', icon: Wallet },
   { label: 'Analytics', href: '/stats', icon: BarChart3 },
+  { label: 'Profile', href: '/profile', icon: UserCircle },
 ];
 
 const MOBILE_LEFT_TABS: NavItem[] = [
@@ -65,6 +68,7 @@ const MOBILE_MORE_ITEMS = [
   { label: 'Income', href: '/incomes', icon: TrendingUp, desc: 'Expected & received cash' },
   { label: 'Goals', href: '/savings', icon: Target, desc: 'Savings & targets' },
   { label: 'Analytics', href: '/stats', icon: BarChart3, desc: 'Charts & insights' },
+  { label: 'Profile', href: '/profile', icon: UserCircle, desc: 'Account, password & avatar' },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -143,7 +147,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setIsQuickAddOpen(false);
   }, [pathname]);
 
-  if (pathname === '/login' || pathname === '/register') {
+  if (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname.startsWith('/auth')
+  ) {
     return (
       <main className="min-h-screen bg-white dark:bg-[#050714] flex flex-col">
         {children}
@@ -203,7 +212,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const yearOptions = Array.from({ length: 36 }, (_, i) => 2020 + i);
   const activeNav = NAV_ITEMS.find((item) => item.href === pathname);
   const isMoreActive = MOBILE_MORE_ITEMS.some((item) => item.href === pathname);
-  const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'M';
   const isDark = resolvedTheme === 'dark';
 
   const renderMobileTab = (item: NavItem) => {
@@ -558,17 +566,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       onClick={() => setIsProfileOpen((prev) => !prev)}
                       aria-label="Open profile menu"
                       aria-expanded={isProfileOpen}
-                      className="w-8 h-8 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-xs font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#050714] shadow-sm active:scale-95 transition-transform"
+                      className="rounded-full ring-2 ring-white dark:ring-[#050714] shadow-sm active:scale-95 transition-transform"
                     >
-                      {userInitial}
+                      <UserAvatar name={user.name} image={user.image} size={32} />
                     </button>
 
                     {isProfileOpen && (
-                      <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-[#0B0F26] rounded-3xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-2 z-50 animate-modal-slide">
+                      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0B0F26] rounded-3xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-2 z-50 animate-modal-slide">
                         <div className="flex items-center space-x-2.5 px-3 py-2.5 border-b border-[#E7E9F2] dark:border-[#1C2242] mb-1.5">
-                          <div className="w-8 h-8 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-                            {userInitial}
-                          </div>
+                          <UserAvatar name={user.name} image={user.image} size={32} />
                           <div className="min-w-0 leading-tight">
                             <div className="text-xs font-bold text-[#080E49] dark:text-slate-100 truncate">
                               {user.name}
@@ -578,6 +584,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                             </div>
                           </div>
                         </div>
+
+                        <Link
+                          href="/profile"
+                          onClick={() => setIsProfileOpen(false)}
+                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-1"
+                        >
+                          <UserCircle className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                          <span>Profile &amp; Settings</span>
+                        </Link>
 
                         <button
                           type="button"
@@ -607,10 +622,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   </div>
 
                   {/* User Profile Pill (Desktop) */}
-                  <div className="hidden md:flex items-center space-x-2.5 pl-2 pr-3.5 py-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26]">
-                    <div className="w-7 h-7 rounded-full bg-[#080E49] dark:bg-[#3B49DF] text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-                      {userInitial}
-                    </div>
+                  <Link
+                    href="/profile"
+                    title="Profile & Account Settings"
+                    className="hidden md:flex items-center space-x-2.5 pl-2 pr-3.5 py-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:border-[#080E49]/40 dark:hover:border-[#5B6CF9]/60 transition-colors"
+                  >
+                    <UserAvatar name={user.name} image={user.image} size={28} />
                     <div className="text-left leading-tight">
                       <div className="text-xs font-bold text-[#080E49] dark:text-slate-100 truncate max-w-[120px]">
                         {user.name}
@@ -619,7 +636,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         {user.currency}
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 </>
               )}
             </div>
