@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   TrendingUp,
+  ArrowDown,
   Plus,
   CheckCircle2,
   Clock,
@@ -296,7 +297,7 @@ export default function IncomesPage() {
             onClick={() => setIsAddModalOpen(true)}
             className="py-2 px-3.5 md:py-2.5 md:px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-xs md:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4 flex-shrink-0" />
+            <ArrowDown className="w-4 h-4 flex-shrink-0" />
             <span>Add Income</span>
           </button>
         </div>

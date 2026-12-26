@@ -78,8 +78,10 @@ interface BudgetCategoryPreview {
 
 type TimelineMode = 'CUMULATIVE' | 'DAILY';
 
-function getGreetingForHour(_hour: number): string {
-  return 'Hello';
+function getGreetingForHour(hour: number): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 function formatCompactAxis(val: number): string {
@@ -556,57 +558,96 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4 md:space-y-5 animate-fade-in">
       {/* ================================================================= */}
-      {/* MOBILE-ONLY HERO: Centered Balance + Pill Action Row + 2 KPI Pair */}
+      {/* MOBILE-ONLY HERO: Soft Cloud Sky Balance + Pill Actions + KPIs   */}
       {/* ================================================================= */}
-      <div className="md:hidden space-y-5 pt-1">
-        {/* 2. Centered Hero Balance Block (with Greeting above Total balance) */}
-        <div className="text-center space-y-2 px-1">
-          <p className="text-sm font-bold text-[#080E49] dark:text-slate-100">
-            {greeting}, {user.name}!
-          </p>
-          <div className="inline-flex items-center justify-center space-x-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
-            <span>Total balance</span>
-            <button
-              type="button"
-              onClick={toggleHideBalance}
-              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-              className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-            >
-              {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+      <div className="md:hidden space-y-4 pt-1">
+        {/* 2. Centered Hero Balance Card with Soft Cloud Horizon */}
+        <div className="relative overflow-hidden rounded-3xl border border-[#DCE2F7] dark:border-[#1E264D] bg-gradient-to-b from-[#EBF0FF] via-[#F6F8FF] to-[#FFFFFF] dark:from-[#121942] dark:via-[#0D1230] dark:to-[#0B0F26] px-5 pt-4 pb-5 text-center">
+          {/* Soft Atmospheric Cloud Layer (Light & Dark Mode) */}
+          <svg
+            viewBox="0 0 360 176"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 w-full h-full"
+          >
+            {/* Soft upper-left cloud puff */}
+            <path
+              d="M-20 48 C10 20 58 22 86 40 C106 24 142 28 160 48 L160 72 L-20 72 Z"
+              className="fill-white/75 dark:fill-[#8D9AFA]/[0.07]"
+            />
+            {/* Soft upper-right drifting cloud */}
+            <path
+              d="M210 56 C228 34 266 30 294 44 C314 26 352 28 380 52 L380 80 L210 80 Z"
+              className="fill-white/65 dark:fill-[#8D9AFA]/[0.06]"
+            />
+            {/* Gentle lower cloud horizon */}
+            <path
+              d="M-10 148 C34 124 84 128 120 142 C164 118 226 120 264 140 C298 122 338 126 372 146 L372 180 L-10 180 Z"
+              className="fill-white/90 dark:fill-[#3B49DF]/[0.09]"
+            />
+          </svg>
 
-          <div className="flex items-baseline justify-center gap-1.5 leading-none">
-            <span className="text-[36px] font-black tracking-tight text-[#080E49] dark:text-white tabular-nums">
-              {hideBalance ? '••••••' : formatPlainAmount(totalBalance)}
-            </span>
-            <span className="text-sm font-bold text-slate-400 dark:text-slate-500">
-              MMK
-            </span>
-          </div>
+          {/* Subtle Top-Right Wallet Shortcut */}
+          <button
+            type="button"
+            onClick={() => router.push('/wallets')}
+            aria-label="Open Wallet"
+            className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/80 dark:bg-[#141936]/80 border border-[#DCE2F7] dark:border-[#242C58] text-[#080E49] dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
 
-          {/* Single inline comparison line */}
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {balanceDelta.isTextOnly || balanceDelta.pct === null ? (
-              <span>{balanceDelta.label}</span>
-            ) : (
-              <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
-                <span
-                  className={`font-bold tabular-nums ${
-                    balanceDelta.direction === 'up'
-                      ? 'text-[#0F766E] dark:text-teal-400'
-                      : 'text-[#BE123C] dark:text-rose-400'
-                  }`}
-                >
-                  {balanceDelta.direction === 'up' ? '↑' : '↓'} {balanceDelta.label}
-                </span>
-                <span>
-                  {balanceDelta.direction === 'up'
-                    ? 'higher than last month'
-                    : 'less than last month'}
-                </span>
+          <div className="relative z-10 space-y-2 pt-1">
+            <p className="text-xs font-bold text-[#3B49DF] dark:text-[#8D9AFA] tracking-tight px-9 truncate">
+              {greeting}, {user.name}
+            </p>
+
+            <div className="inline-flex items-center justify-center space-x-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>Total balance</span>
+              <button
+                type="button"
+                onClick={toggleHideBalance}
+                aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+                className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+              >
+                {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+
+            <div className="flex items-baseline justify-center gap-1.5 leading-none pt-0.5">
+              <span className="text-[36px] font-black tracking-tight text-[#080E49] dark:text-white tabular-nums">
+                {hideBalance ? '••••••' : formatPlainAmount(totalBalance)}
               </span>
-            )}
+              <span className="text-sm font-bold text-slate-400 dark:text-slate-500">
+                MMK
+              </span>
+            </div>
+
+            {/* Single frosted inline comparison pill */}
+            <div className="pt-1 flex justify-center">
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/85 dark:bg-[#141936]/85 border border-[#E7E9F2]/90 dark:border-[#242C58] text-[11px] font-medium text-slate-500 dark:text-slate-400 backdrop-blur-sm">
+                {balanceDelta.isTextOnly || balanceDelta.pct === null ? (
+                  <span>{balanceDelta.label}</span>
+                ) : (
+                  <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                    <span
+                      className={`font-bold tabular-nums ${
+                        balanceDelta.direction === 'up'
+                          ? 'text-[#0F766E] dark:text-teal-400'
+                          : 'text-[#BE123C] dark:text-rose-400'
+                      }`}
+                    >
+                      {balanceDelta.direction === 'up' ? '↑' : '↓'} {balanceDelta.label}
+                    </span>
+                    <span>
+                      {balanceDelta.direction === 'up'
+                        ? 'higher than last month'
+                        : 'less than last month'}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -618,7 +659,7 @@ export default function DashboardPage() {
             className="flex-1 h-12 px-3 rounded-full bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold text-[13px] flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all whitespace-nowrap"
           >
             <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center flex-shrink-0">
-              <ArrowUp className="w-3 h-3 text-[#080E49] dark:text-[#3B49DF] stroke-[2.75]" />
+              <ArrowUp className="w-3 h-3 text-[#BE123C] stroke-[2.75]" />
             </span>
             <span>Add Expense</span>
           </button>
@@ -628,7 +669,7 @@ export default function DashboardPage() {
             onClick={() => setIsIncomeModalOpen(true)}
             className="flex-1 h-12 px-3 rounded-full bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-100 border border-[#E7E9F2] dark:border-[#1C2242] font-semibold text-[13px] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap"
           >
-            <span className="w-5 h-5 rounded-full bg-[#080E49] dark:bg-[#0F766E] flex items-center justify-center flex-shrink-0">
+            <span className="w-5 h-5 rounded-full bg-[#0F766E] flex items-center justify-center flex-shrink-0">
               <ArrowDown className="w-3 h-3 text-white stroke-[2.75]" />
             </span>
             <span>Add Income</span>
@@ -774,7 +815,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ================================================================= */}
-      {/* DESKTOP-ONLY: Greeting + Actions + 4 KPI Cards (Unchanged V1)     */}
+      {/* DESKTOP-ONLY: Greeting + Actions + 4 KPI Cards                    */}
       {/* ================================================================= */}
       <div className="hidden md:block space-y-5">
         {/* Greeting & Compact Actions Bar */}
@@ -806,7 +847,7 @@ export default function DashboardPage() {
               onClick={() => setIsExpenseModalOpen(true)}
               className="py-2 px-3.5 bg-[#BE123C] hover:bg-[#9F1239] text-white font-semibold rounded-full text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 flex-shrink-0" />
+              <ArrowUp className="w-4 h-4 flex-shrink-0" />
               <span>Add Expense</span>
             </button>
 
@@ -815,7 +856,7 @@ export default function DashboardPage() {
               onClick={() => setIsIncomeModalOpen(true)}
               className="py-2 px-3.5 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 flex-shrink-0" />
+              <ArrowDown className="w-4 h-4 flex-shrink-0" />
               <span>Add Income</span>
             </button>
 
@@ -838,6 +879,15 @@ export default function DashboardPage() {
               <div className="flex items-center space-x-1 text-sm font-medium text-slate-600 dark:text-slate-400">
                 <span>Total balance</span>
                 <InfoTooltip content="Includes Daily Wallets, Main Bank reserve, and Saved Goal money." />
+                <button
+                  type="button"
+                  onClick={toggleHideBalance}
+                  aria-label={hideBalance ? 'Show balances' : 'Hide balances'}
+                  title={hideBalance ? 'Show balances' : 'Hide balances'}
+                  className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                >
+                  {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
               </div>
               <button
                 type="button"
@@ -850,7 +900,7 @@ export default function DashboardPage() {
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
-                {formatMMK(totalBalance)}
+                {hideBalance ? '•••••• MMK' : formatMMK(totalBalance)}
               </div>
               <DeltaPill delta={balanceDelta} goodWhenUp />
             </div>
@@ -873,7 +923,7 @@ export default function DashboardPage() {
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-[26px] font-black text-[#0F766E] dark:text-teal-400 tracking-tight tabular-nums leading-tight">
-                {formatMMK(totalIncome)}
+                {hideBalance ? '•••••• MMK' : formatMMK(totalIncome)}
               </div>
               <DeltaPill delta={incomeDelta} goodWhenUp />
             </div>
@@ -896,7 +946,7 @@ export default function DashboardPage() {
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-[26px] font-black text-[#BE123C] dark:text-rose-400 tracking-tight tabular-nums leading-tight">
-                {formatMMK(totalExpense)}
+                {hideBalance ? '•••••• MMK' : formatMMK(totalExpense)}
               </div>
               <DeltaPill delta={expenseDelta} goodWhenUp={false} />
             </div>
@@ -919,7 +969,7 @@ export default function DashboardPage() {
             </div>
             <div className="mt-3">
               <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
-                {formatMMK(totalSavings)}
+                {hideBalance ? '•••••• MMK' : formatMMK(totalSavings)}
               </div>
               <DeltaPill delta={savingsDelta} goodWhenUp />
             </div>
@@ -993,10 +1043,24 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="h-52 sm:h-64 min-h-[208px] sm:min-h-[240px] w-full">
+          <div className="relative h-52 sm:h-64 min-h-[208px] sm:min-h-[240px] w-full">
             {chartLoading && dailySeries.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">
                 Loading expense timeline...
+              </div>
+            ) : totalExpense === 0 && !chartLoading ? (
+              <div className="h-full flex flex-col items-center justify-center text-center px-4 space-y-2">
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  No spending recorded in {currentMonthName} yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsExpenseModalOpen(true)}
+                  className="inline-flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:border-[#080E49]/40 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Log expense</span>
+                </button>
               </div>
             ) : timelineMode === 'CUMULATIVE' ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -1474,7 +1538,8 @@ export default function DashboardPage() {
                       return (
                         <tr
                           key={tx.id}
-                          className="hover:bg-[#F6F7FB]/60 dark:hover:bg-[#141936]/50 transition-colors"
+                          onClick={() => router.push(getTransactionRoute(tx.type))}
+                          className="hover:bg-[#F6F7FB]/80 dark:hover:bg-[#141936]/60 transition-colors cursor-pointer"
                         >
                           <td className="py-3 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                             {formatDateTime(tx.date)}
@@ -1586,14 +1651,22 @@ export default function DashboardPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-slate-400 dark:text-slate-500 space-y-2">
+            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-slate-400 dark:text-slate-500 space-y-2.5">
               <Receipt className="w-7 h-7 stroke-1" />
               <p className="text-xs">No transactions in {currentMonthName} yet.</p>
+              <button
+                type="button"
+                onClick={() => setIsExpenseModalOpen(true)}
+                className="inline-flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#1C2242] text-xs font-semibold text-[#080E49] dark:text-[#8D9AFA] hover:border-[#080E49]/40 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add first expense</span>
+              </button>
             </div>
           )}
         </div>
 
-        {/* Desktop-Only Right: Saving Goals Compact Card (Unchanged V1) */}
+        {/* Desktop-Only Right: Saving Goals Compact Card */}
         <div className="hidden lg:flex lg:col-span-5 bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex-col space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100 tracking-tight">

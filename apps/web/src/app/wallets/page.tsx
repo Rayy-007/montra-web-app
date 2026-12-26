@@ -494,16 +494,16 @@ export default function WalletsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing || financeLoading}
             title="Refresh wallet balances and transfers"
             aria-label="Refresh wallets"
-            className="w-8 h-8 md:w-auto md:h-auto md:p-2.5 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 rounded-full transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
+            className="w-9 h-9 md:w-auto md:h-auto md:p-2.5 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 rounded-full transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
           >
-            <RotateCw className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden md:inline text-xs font-semibold pr-1">
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </span>
@@ -513,18 +513,18 @@ export default function WalletsPage() {
             onClick={() => setIsTransferModalOpen(true)}
             disabled={displayAccounts.length < 2}
             title="Move money between wallets"
-            className="py-1.5 px-2.5 md:py-2.5 md:px-3.5 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-[11px] md:text-sm transition-colors flex items-center justify-center space-x-1 disabled:opacity-50 whitespace-nowrap"
+            className="py-2 px-3 md:py-2.5 md:px-3.5 bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs md:text-sm transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 whitespace-nowrap"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 md:w-4 md:h-4 flex-shrink-0" />
+            <ArrowLeftRight className="w-4 h-4 flex-shrink-0" />
             <span>Move Money</span>
           </button>
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
             disabled={Boolean(creatingWalletName)}
-            className="py-1.5 px-2.5 md:py-2.5 md:px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-[11px] md:text-sm transition-colors flex items-center justify-center space-x-1 disabled:opacity-60 whitespace-nowrap"
+            className="py-2 px-3.5 md:py-2.5 md:px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-xs md:text-sm transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-60 whitespace-nowrap active:scale-[0.98]"
           >
-            <Plus className="w-3.5 h-3.5 md:w-4 md:h-4 flex-shrink-0" />
+            <Plus className="w-4 h-4 flex-shrink-0" />
             <span>Add Wallet</span>
           </button>
         </div>

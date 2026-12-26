@@ -549,7 +549,7 @@ export default function ExpensesPage() {
             onClick={() => setIsAddModalOpen(true)}
             className="py-2 px-3.5 md:py-2.5 md:px-4 bg-[#BE123C] hover:bg-[#9F1239] text-white font-semibold rounded-full text-xs md:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4 flex-shrink-0" />
+            <ArrowUp className="w-4 h-4 flex-shrink-0" />
             <span>Add Expense</span>
           </button>
         </div>

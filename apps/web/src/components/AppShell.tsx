@@ -23,6 +23,8 @@ import {
   Sun,
   Moon,
   Download,
+  ArrowUp,
+  ArrowDown,
   ArrowLeftRight,
   UserCircle,
   X,
@@ -257,7 +259,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     {
       id: 'expense',
       label: 'Add Expense',
-      icon: Receipt,
+      icon: ArrowUp,
       iconClass: 'text-[#BE123C] dark:text-rose-400',
       openTransform: 'translate(-92px, -68px) scale(1)',
       delay: isQuickAddOpen ? '0ms' : '0ms',
@@ -281,7 +283,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     {
       id: 'income',
       label: 'Add Income',
-      icon: TrendingUp,
+      icon: ArrowDown,
       iconClass: 'text-[#0F766E] dark:text-teal-400',
       openTransform: 'translate(92px, -68px) scale(1)',
       delay: isQuickAddOpen ? '90ms' : '0ms',
