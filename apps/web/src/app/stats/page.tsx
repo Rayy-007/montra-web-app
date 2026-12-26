@@ -179,8 +179,19 @@ const ChartTooltipCard = ({
 export default function StatsPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { month, year, setMonth, setYear } = useFinance();
+  const { month, year, setMonth, setYear, accounts, monthlyAccounts } = useFinance();
   const { showToast } = useToast();
+
+  const accountsForTotals = monthlyAccounts.length > 0 ? monthlyAccounts : accounts;
+  const totalWalletBalance = accountsForTotals.reduce(
+    (sum, acc) => sum + (Number(acc.balance) || 0),
+    0
+  );
+  const totalStartingBalance = accountsForTotals.reduce(
+    (sum, acc) =>
+      sum + (acc.startingBalance !== undefined ? Number(acc.startingBalance) : Number(acc.balance) || 0),
+    0
+  );
 
   const [viewMode, setViewMode] = useState<ViewMode>('MONTH');
   const [statsYear, setStatsYear] = useState<number>(year);
@@ -466,7 +477,12 @@ export default function StatsPage() {
           <ProgressLoading message="Analyzing your financial data..." theme="indigo" />
         </div>
       ) : viewMode === 'MONTH' && monthStats ? (
-        <MonthlyStatsView stats={monthStats} monthLabel={currentMonthLabel} />
+        <MonthlyStatsView
+          stats={monthStats}
+          monthLabel={currentMonthLabel}
+          totalWalletBalance={totalWalletBalance}
+          totalStartingBalance={totalStartingBalance}
+        />
       ) : viewMode === 'YEAR' && yearStats ? (
         <YearlyStatsView stats={yearStats} onSelectMonth={handleJumpToMonth} />
       ) : null}
@@ -487,9 +503,13 @@ export default function StatsPage() {
 function MonthlyStatsView({
   stats,
   monthLabel,
+  totalWalletBalance,
+  totalStartingBalance,
 }: {
   stats: MonthStatsResponse;
   monthLabel: string;
+  totalWalletBalance: number;
+  totalStartingBalance: number;
 }) {
   const [dailyMode, setDailyMode] = useState<'SPEND' | 'FLOW'>('SPEND');
   const [showAllCats, setShowAllCats] = useState(false);
@@ -530,21 +550,42 @@ function MonthlyStatsView({
     }));
 
   const mobileBarChartMinWidth = Math.max(budgetComparisonData.length * 76, 320);
+  const budgetDiff = summary.totalPlannedBudget - summary.totalExpense;
+  const isOverBudget = summary.totalPlannedBudget > 0 && budgetDiff < 0;
 
   return (
     <div className="space-y-4 md:space-y-6">
       {/* 2. MOBILE Single Total spent Summary Card (keeps every MMK figure on one line) */}
       <div className="md:hidden bg-white dark:bg-[#0B0F26] rounded-3xl p-5 border border-[#E7E9F2] dark:border-[#1C2242] space-y-4">
         <div>
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Total spent</span>
-            <span className="tabular-nums">
-              Avg / day: <strong className="text-[#080E49] dark:text-slate-200">{formatMMK(summary.avgDailySpend)}</strong>
-            </span>
+            {summary.totalPlannedBudget > 0 && (
+              <span className="tabular-nums text-[11px] font-semibold">
+                Budget: {formatMMK(summary.totalPlannedBudget)}
+              </span>
+            )}
           </div>
           <div className="text-3xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tracking-tight tabular-nums">
             {formatMMK(summary.totalExpense)}
           </div>
+          {summary.totalPlannedBudget > 0 ? (
+            <div
+              className={`text-[11px] font-bold mt-1 tabular-nums ${
+                isOverBudget
+                  ? 'text-[#BE123C] dark:text-rose-400'
+                  : 'text-[#0F766E] dark:text-teal-400'
+              }`}
+            >
+              {isOverBudget
+                ? `Over budget by ${formatMMK(Math.abs(budgetDiff))}`
+                : `Saved ${formatMMK(budgetDiff)}`}
+            </div>
+          ) : (
+            <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              No monthly budget set
+            </div>
+          )}
         </div>
 
         <div className="divide-y divide-[#E7E9F2] dark:divide-[#1C2242] border-t border-[#E7E9F2] dark:border-[#1C2242]">
@@ -562,9 +603,7 @@ function MonthlyStatsView({
             <div>
               <div className="font-semibold text-slate-600 dark:text-slate-300">Net leftover</div>
               <div className="text-[11px] text-slate-400">
-                {summary.totalPlannedBudget > 0
-                  ? `Budget: ${formatMMK(summary.totalPlannedBudget)}`
-                  : `${summary.activeDaysCount} active spend days`}
+                {summary.net >= 0 ? 'Left after expenses' : 'Spent more than income'}
               </div>
             </div>
             <div
@@ -578,7 +617,7 @@ function MonthlyStatsView({
             </div>
           </div>
 
-          <div className="pt-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
             <div>
               <div className="font-semibold text-slate-600 dark:text-slate-300">
                 Saved this month
@@ -596,17 +635,31 @@ function MonthlyStatsView({
               {formatMMK(summary.totalSaved)}
             </div>
           </div>
+
+          <div className="pt-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <div>
+              <div className="font-semibold text-slate-600 dark:text-slate-300">
+                Wallet balance
+              </div>
+              <div className="text-[11px] text-slate-400">
+                Start of {monthLabel.slice(0, 3)}: {formatMMK(totalStartingBalance)}
+              </div>
+            </div>
+            <div className="text-sm font-black text-[#080E49] dark:text-white whitespace-nowrap">
+              {formatMMK(totalWalletBalance)}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* DESKTOP KPI Summary Strip (Unchanged V1) */}
-      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+      {/* DESKTOP KPI Summary Strip (5 balanced cards) */}
+      <div className="hidden md:grid grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 xl:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Income</span>
-            <TrendingUp className="w-4 h-4 text-[#0F766E] dark:text-teal-400" />
+            <TrendingUp className="w-4 h-4 text-[#0F766E] dark:text-teal-400 flex-shrink-0" />
           </div>
-          <div className="text-2xl font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums">
+          <div className="text-xl xl:text-[22px] font-black text-[#0F766E] dark:text-teal-400 mt-1.5 tabular-nums whitespace-nowrap">
             {formatMMK(summary.totalIncome)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
@@ -614,53 +667,83 @@ function MonthlyStatsView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 xl:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Total spent</span>
-            <TrendingDown className="w-4 h-4 text-[#BE123C] dark:text-rose-400" />
+            <TrendingDown className="w-4 h-4 text-[#BE123C] dark:text-rose-400 flex-shrink-0" />
           </div>
-          <div className="text-2xl font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums">
+          <div className="text-xl xl:text-[22px] font-black text-[#BE123C] dark:text-rose-400 mt-1.5 tabular-nums whitespace-nowrap">
             {formatMMK(summary.totalExpense)}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-            Avg / day: <strong className="text-[#080E49] dark:text-slate-200">{formatMMK(summary.avgDailySpend)}</strong>
-          </div>
+          {summary.totalPlannedBudget > 0 ? (
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums space-y-0.5">
+              <div>
+                Budget: <strong className="text-[#080E49] dark:text-slate-200">{formatMMK(summary.totalPlannedBudget)}</strong>
+              </div>
+              <div
+                className={`font-bold ${
+                  isOverBudget
+                    ? 'text-[#BE123C] dark:text-rose-400'
+                    : 'text-[#0F766E] dark:text-teal-400'
+                }`}
+              >
+                {isOverBudget
+                  ? `Over budget by ${formatMMK(Math.abs(budgetDiff))}`
+                  : `Saved ${formatMMK(budgetDiff)}`}
+              </div>
+            </div>
+          ) : (
+            <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              No monthly budget set
+            </div>
+          )}
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 xl:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Net leftover</span>
-            <BarChart3 className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA]" />
+            <BarChart3 className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0" />
           </div>
           <div
-            className={`text-2xl font-black mt-1.5 tabular-nums ${
+            className={`text-xl xl:text-[22px] font-black mt-1.5 tabular-nums whitespace-nowrap ${
               summary.net >= 0 ? 'text-[#080E49] dark:text-white' : 'text-[#BE123C] dark:text-rose-400'
             }`}
           >
             {formatMMK(summary.net)}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-            {summary.totalPlannedBudget > 0
-              ? `Budget: ${formatMMK(summary.totalPlannedBudget)}`
-              : `${summary.activeDaysCount} active spend days`}
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+            {summary.net >= 0 ? 'Left after expenses' : 'Spent more than income'}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 xl:p-5 border border-[#E7E9F2] dark:border-[#1C2242]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
             <span>Saved this month</span>
-            <PiggyBank className="w-4 h-4 text-[#27348B] dark:text-[#8D9AFA]" />
+            <PiggyBank className="w-4 h-4 text-[#27348B] dark:text-[#8D9AFA] flex-shrink-0" />
           </div>
-          <div className="text-2xl font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums">
+          <div className="text-xl xl:text-[22px] font-black text-[#27348B] dark:text-[#8D9AFA] mt-1.5 tabular-nums whitespace-nowrap">
             {formatMMK(summary.totalSaved)}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center space-x-1 tabular-nums">
-            <Flame className="w-3 h-3 text-[#B45309] dark:text-amber-400" />
-            <span>
+            <Flame className="w-3 h-3 text-[#B45309] dark:text-amber-400 flex-shrink-0" />
+            <span className="truncate">
               {summary.highestSpendDay
                 ? `Peak Day ${summary.highestSpendDay.day}: ${formatMMK(summary.highestSpendDay.amount)}`
                 : 'No spending spikes yet'}
             </span>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-[#0B0F26] rounded-2xl p-4 xl:p-5 border border-[#E7E9F2] dark:border-[#1C2242] md:col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span>Wallet balance</span>
+            <WalletIcon className="w-4 h-4 text-[#080E49] dark:text-slate-300 flex-shrink-0" />
+          </div>
+          <div className="text-xl xl:text-[22px] font-black text-[#080E49] dark:text-white mt-1.5 tabular-nums whitespace-nowrap">
+            {formatMMK(totalWalletBalance)}
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+            Start of {monthLabel.slice(0, 3)}: <strong className="text-[#080E49] dark:text-slate-200">{formatMMK(totalStartingBalance)}</strong>
           </div>
         </div>
       </div>
@@ -838,10 +921,10 @@ function MonthlyStatsView({
               <h2 className="text-base font-bold text-[#080E49] dark:text-slate-100">
                 {dailyMode === 'FLOW' ? 'Money flow' : 'Daily spending'}
               </h2>
-              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500">
+              <p className="hidden md:block text-xs text-slate-400 dark:text-slate-500 tabular-nums">
                 {dailyMode === 'FLOW'
                   ? `Daily income vs expense in ${monthLabel}`
-                  : `Day-by-day spending across ${monthLabel}`}
+                  : `Avg / day: ${formatMMK(summary.avgDailySpend)}`}
               </p>
             </div>
             <div className="inline-flex bg-[#F6F7FB] dark:bg-[#141936] p-0.5 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] text-[11px] font-semibold">
@@ -870,32 +953,37 @@ function MonthlyStatsView({
             </div>
           </div>
 
-          {/* Mobile Tap Readout Pill */}
-          {(selectedDay || summary.highestSpendDay) && (
-            <div className="md:hidden inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#F6F7FB] dark:bg-[#141936] text-[11px] font-bold text-[#080E49] dark:text-slate-200 tabular-nums">
-              {selectedDay ? (
-                <>
-                  <span>Day {selectedDay.day}:</span>
-                  <span className="text-[#BE123C] dark:text-rose-400">
-                    {formatMMK(selectedDay.expense)}
-                  </span>
-                  {dailyMode === 'FLOW' && selectedDay.income > 0 && (
-                    <span className="text-[#0F766E] dark:text-teal-400">
-                      • +{formatMMK(selectedDay.income)}
+          {/* Mobile Avg / day + Tap Readout Pills */}
+          <div className="md:hidden flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#F3F4FF] dark:bg-[#141936] text-[11px] font-bold text-[#080E49] dark:text-[#8D9AFA] tabular-nums">
+              Avg / day: {formatMMK(summary.avgDailySpend)}
+            </span>
+            {(selectedDay || summary.highestSpendDay) && (
+              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#F6F7FB] dark:bg-[#141936] text-[11px] font-bold text-[#080E49] dark:text-slate-200 tabular-nums">
+                {selectedDay ? (
+                  <>
+                    <span>Day {selectedDay.day}:</span>
+                    <span className="text-[#BE123C] dark:text-rose-400">
+                      {formatMMK(selectedDay.expense)}
                     </span>
-                  )}
-                </>
-              ) : summary.highestSpendDay ? (
-                <>
-                  <Flame className="w-3 h-3 text-[#B45309]" />
-                  <span>
-                    Peak Day {summary.highestSpendDay.day}:{' '}
-                    {formatMMK(summary.highestSpendDay.amount)}
-                  </span>
-                </>
-              ) : null}
-            </div>
-          )}
+                    {dailyMode === 'FLOW' && selectedDay.income > 0 && (
+                      <span className="text-[#0F766E] dark:text-teal-400">
+                        • +{formatMMK(selectedDay.income)}
+                      </span>
+                    )}
+                  </>
+                ) : summary.highestSpendDay ? (
+                  <>
+                    <Flame className="w-3 h-3 text-[#B45309]" />
+                    <span>
+                      Peak Day {summary.highestSpendDay.day}:{' '}
+                      {formatMMK(summary.highestSpendDay.amount)}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+            )}
+          </div>
 
           {summary.totalExpense > 0 || summary.totalIncome > 0 ? (
             <div className="h-56">
