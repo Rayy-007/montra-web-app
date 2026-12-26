@@ -37,13 +37,37 @@ export function getOAuthErrorMessage(code: string | null | undefined): string | 
 }
 
 export function extractApiError(err: any, fallback = 'Something went wrong. Please try again.'): ParsedApiError {
-  const data = err?.response?.data;
-  const rawMessage = data?.error || data?.message;
+  if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
+    return {
+      message: 'The server took too long to respond. It may be waking up — please wait a moment and try again.',
+      errorCode: 'DB_UNREACHABLE',
+    };
+  }
+
+  if (!err?.response) {
+    return {
+      message: "We couldn't reach the server right now. Please check your connection or try again in a moment.",
+      errorCode: 'DB_UNREACHABLE',
+    };
+  }
+
+  const status = typeof err.response.status === 'number' ? err.response.status : 0;
+  const data = err.response.data;
+  const isJsonObject = data && typeof data === 'object';
+
+  if (!isJsonObject && status >= 500) {
+    return {
+      message: "We couldn't connect to our server right now. Please wait a moment and try again.",
+      errorCode: 'DB_UNREACHABLE',
+    };
+  }
+
+  const rawMessage = isJsonObject ? data?.error || data?.message : undefined;
   const message = sanitizeUiErrorMessage(rawMessage, fallback);
   return {
     message,
-    errorCode: typeof data?.errorCode === 'string' ? data.errorCode : undefined,
+    errorCode: isJsonObject && typeof data?.errorCode === 'string' ? data.errorCode : undefined,
     retryAfterSeconds:
-      typeof data?.retryAfterSeconds === 'number' ? data.retryAfterSeconds : undefined,
+      isJsonObject && typeof data?.retryAfterSeconds === 'number' ? data.retryAfterSeconds : undefined,
   };
 }

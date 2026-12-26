@@ -49,6 +49,7 @@ app.use(
       if (allowedOrigins.has(normalized)) {
         return callback(null, true);
       }
+      console.warn(`[CORS] Blocked origin: ${normalized}. Add it to APP_URL or CORS_ORIGINS.`);
       return callback(null, false);
     },
     credentials: true,
