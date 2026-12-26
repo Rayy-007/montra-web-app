@@ -100,7 +100,8 @@ interface FinancialContextType {
 const FinancialContext = createContext<FinancialContextType | undefined>(undefined);
 
 export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { token } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [insights, setInsights] = useState<InsightsData | null>(null);
@@ -147,7 +148,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const refreshData = useCallback(async () => {
-    if (!token) return;
+    if (!userId) return;
     setLoading(true);
     try {
       const calls: Promise<any>[] = [
@@ -177,13 +178,19 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } finally {
       setLoading(false);
     }
-  }, [token, month, year, categories.length]);
+  }, [userId, month, year, categories.length]);
 
   useEffect(() => {
-    if (token) {
+    if (userId) {
       refreshData();
+    } else {
+      setInsights(null);
+      setAccounts([]);
+      setMonthlyAccounts([]);
+      setCategories([]);
+      invalidateCache();
     }
-  }, [token, month, year, refreshData]);
+  }, [userId, month, year, refreshData, invalidateCache]);
 
   return (
     <FinancialContext.Provider

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 
 export interface User {
@@ -8,68 +8,129 @@ export interface User {
   email: string;
   name: string;
   currency: string;
+  image?: string | null;
+  googleImage?: string | null;
+  role?: 'USER' | 'ADMIN';
+  emailVerified?: boolean;
+  hasPassword?: boolean;
+  createdAt?: string;
+}
+
+export interface SendOtpResponse {
+  success: boolean;
+  message: string;
+  sandboxNotice?: string;
+  devOtpCode?: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, currency?: string) => Promise<void>;
-  logout: () => void;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<User>;
+  sendRegisterOtp: (name: string, email: string) => Promise<SendOtpResponse>;
+  verifyRegisterOtp: (params: {
+    name: string;
+    email: string;
+    password: string;
+    code: string;
+  }) => Promise<User>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const savedToken = localStorage.getItem('montra_token');
-    const savedUser = localStorage.getItem('montra_user');
-
-    if (savedToken && savedUser) {
-      try {
-        setToken(savedToken);
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        localStorage.removeItem('montra_token');
-        localStorage.removeItem('montra_user');
-      }
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    try {
+      const res = await api.get('/auth/me');
+      setUser(res.data);
+      return res.data as User;
+    } catch {
+      setUser(null);
+      return null;
     }
-    setLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  useEffect(() => {
+    // Clean up any legacy localStorage keys from the pre-cookie JWT implementation
+    try {
+      localStorage.removeItem('montra_token');
+      localStorage.removeItem('montra_user');
+    } catch {
+      // ignore storage restrictions
+    }
+
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get('/auth/me');
+        if (active) setUser(res.data);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = async (email: string, password: string): Promise<User> => {
     const res = await api.post('/auth/login', { email, password });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setToken(receivedToken);
+    const receivedUser = res.data.user as User;
     setUser(receivedUser);
-    localStorage.setItem('montra_token', receivedToken);
-    localStorage.setItem('montra_user', JSON.stringify(receivedUser));
+    return receivedUser;
   };
 
-  const register = async (name: string, email: string, password: string, currency = 'MMK') => {
-    const res = await api.post('/auth/register', { name, email, password, currency });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setToken(receivedToken);
-    setUser(receivedUser);
-    localStorage.setItem('montra_token', receivedToken);
-    localStorage.setItem('montra_user', JSON.stringify(receivedUser));
+  const sendRegisterOtp = async (name: string, email: string): Promise<SendOtpResponse> => {
+    const res = await api.post('/auth/otp/send', { name, email });
+    return res.data as SendOtpResponse;
   };
 
-  const logout = () => {
+  const verifyRegisterOtp = async (params: {
+    name: string;
+    email: string;
+    password: string;
+    code: string;
+  }): Promise<User> => {
+    const res = await api.post('/auth/otp/verify', params);
+    const receivedUser = res.data.user as User;
+    setUser(receivedUser);
+    return receivedUser;
+  };
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // Clear local state regardless of network failure
+    }
     setUser(null);
-    setToken(null);
-    localStorage.removeItem('montra_token');
-    localStorage.removeItem('montra_user');
     window.location.href = '/login';
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: Boolean(user),
+        login,
+        sendRegisterOtp,
+        verifyRegisterOtp,
+        logout,
+        refreshUser,
+        setUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

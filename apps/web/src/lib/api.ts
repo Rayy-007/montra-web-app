@@ -1,33 +1,32 @@
 import axios from 'axios';
+import { sanitizeSafeInternalPath } from './authRedirect';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('montra_token');
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+const PUBLIC_AUTH_PATHS = ['/login', '/register', '/forgot-password', '/auth'];
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (typeof window !== 'undefined' && error.response?.status === 401) {
-      localStorage.removeItem('montra_token');
-      localStorage.removeItem('montra_user');
-      if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/register')) {
-        window.location.href = '/login';
+      const requestUrl = String(error.config?.url || '');
+      const isAuthCheck = requestUrl.includes('/auth/me') || requestUrl.includes('/auth/login');
+      const currentPath = window.location.pathname;
+      const isOnAuthPage = PUBLIC_AUTH_PATHS.some((p) => currentPath.startsWith(p));
+
+      if (!isAuthCheck && !isOnAuthPage) {
+        const nextPath = sanitizeSafeInternalPath(
+          `${window.location.pathname}${window.location.search}`,
+          '/'
+        );
+        const query = nextPath !== '/' ? `?callbackUrl=${encodeURIComponent(nextPath)}` : '';
+        window.location.href = `/login${query}`;
       }
     }
     return Promise.reject(error);

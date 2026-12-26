@@ -1,10 +1,13 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
 import authRoutes from './modules/auth/auth.routes';
+import userRoutes from './modules/user/user.routes';
 import accountRoutes from './modules/accounts/account.routes';
 import categoryRoutes from './modules/categories/category.routes';
 import transactionRoutes from './modules/transactions/transaction.routes';
@@ -12,20 +15,53 @@ import incomeRoutes from './modules/incomes/income.routes';
 import budgetRoutes from './modules/budgets/budget.routes';
 import insightRoutes from './modules/insights/insight.routes';
 import savingsRoutes from './modules/savings/savings.routes';
+import { sanitizePublicErrorMessage } from './lib/errors';
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
 
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
+app.set('trust proxy', 1);
 
-app.use(express.json());
+// Security headers
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
-// Root route — shows API info in browser (prevents "Cannot GET /")
-app.get('/', (req, res) => {
+// Strict CORS allowlist with credentials
+const allowedOrigins = new Set<string>(
+  [
+    process.env.APP_URL,
+    ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
+    ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000', 'http://127.0.0.1:3000'] : []),
+  ]
+    .map((o) => o?.trim().replace(/\/+$/, ''))
+    .filter((o): o is string => Boolean(o))
+);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow same-origin / server-to-server / curl requests without Origin header
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(normalized)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+app.use(cookieParser());
+app.use(express.json({ limit: '1mb' }));
+
+// Root route
+app.get('/', (_req, res) => {
   res.json({
     app: 'Montra API',
     version: '1.0.0',
@@ -34,28 +70,31 @@ app.get('/', (req, res) => {
     endpoints: {
       health: '/api/health',
       auth: '/api/auth',
+      user: '/api/user',
       accounts: '/api/accounts',
       categories: '/api/categories',
       transactions: '/api/transactions',
       incomes: '/api/incomes',
       budgets: '/api/budgets',
       insights: '/api/insights',
+      savings: '/api/savings',
     },
-    time: new Date().toISOString()
+    time: new Date().toISOString(),
   });
 });
 
 // Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'Montra API Service',
-    time: new Date().toISOString()
+    time: new Date().toISOString(),
   });
 });
 
 // Register Modules
 app.use('/api/auth', authRoutes);
+app.use('/api/user', userRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/transactions', transactionRoutes);
@@ -64,12 +103,14 @@ app.use('/api/budgets', budgetRoutes);
 app.use('/api/insights', insightRoutes);
 app.use('/api/savings', savingsRoutes);
 
-// Error Handling Middleware
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+// Error Handling Middleware (never leaks stack traces or raw DB strings)
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('Unhandled Application Error:', err);
-  res.status(500).json({
-    message: 'Internal Server Error',
-    error: process.env.NODE_ENV === 'development' ? err.message : undefined
+  const safeMessage = sanitizePublicErrorMessage(err?.message || 'Internal Server Error');
+  res.status(err?.status && err.status >= 400 && err.status < 600 ? err.status : 500).json({
+    error: safeMessage,
+    message: safeMessage,
+    errorCode: 'INTERNAL_ERROR',
   });
 });
 

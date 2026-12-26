@@ -13,7 +13,6 @@ import {
   TrendingUp, 
   TrendingDown, 
   CheckCircle2, 
-  Clock, 
   FileText,
   RotateCw,
   PiggyBank
@@ -671,12 +670,12 @@ export function MonthlySummaryModal({
                                 </td>
                                 <td className="py-2.5 px-3 text-right">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                    className={`font-bold tabular-nums ${
                                       isOver
-                                        ? 'bg-rose-100 text-[#BE123C]'
+                                        ? 'text-[#BE123C]'
                                         : cat.percentageUsed > 80
-                                        ? 'bg-amber-100 text-[#B45309]'
-                                        : 'bg-[#F3F4FF] text-[#080E49]'
+                                        ? 'text-[#B45309]'
+                                        : 'text-[#080E49]'
                                     }`}
                                   >
                                     {cat.percentageUsed}%
@@ -750,23 +749,13 @@ export function MonthlySummaryModal({
                               <td className="py-2.5 px-3 text-right font-bold text-[#0F766E]">{formatMMK(p.actualAmount)}</td>
                               <td className="py-2.5 px-3 text-right">
                                 <span
-                                  className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  className={`font-bold ${
                                     p.status === 'RECEIVED'
-                                      ? 'bg-teal-50 text-[#0F766E]'
-                                      : 'bg-amber-100 text-[#B45309]'
+                                      ? 'text-[#0F766E]'
+                                      : 'text-[#B45309]'
                                   }`}
                                 >
-                                  {p.status === 'RECEIVED' ? (
-                                    <>
-                                      <CheckCircle2 className="w-3 h-3" />
-                                      <span>Received</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Clock className="w-3 h-3" />
-                                      <span>Expected</span>
-                                    </>
-                                  )}
+                                  {p.status === 'RECEIVED' ? 'Received' : 'Expected'}
                                 </span>
                               </td>
                             </tr>

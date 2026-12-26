@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type Theme = 'light' | 'dark' | 'system';
+export type Theme = 'light' | 'dark' | 'auto';
 
 interface ThemeContextType {
   theme: Theme;
@@ -11,47 +11,88 @@ interface ThemeContextType {
   toggleTheme: () => void;
 }
 
+const SESSION_OVERRIDE_KEY = 'montra-theme-override';
+const LEGACY_STORAGE_KEY = 'montra-theme';
+
+/**
+ * Returns 'light' from 06:00–17:59 MMT (Asia/Yangon, UTC+06:30)
+ * and 'dark' from 18:00–05:59 MMT.
+ */
+export function getMmtTheme(date: Date = new Date()): 'light' | 'dark' {
+  let hour: number;
+  try {
+    const formatted = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Yangon',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(date);
+    hour = Number.parseInt(formatted, 10);
+    if (!Number.isFinite(hour)) {
+      throw new Error('Invalid MMT hour');
+    }
+  } catch {
+    // Fallback: UTC + 6h30m (390 minutes)
+    const totalMinutes = (date.getUTCHours() * 60 + date.getUTCMinutes() + 390) % 1440;
+    hour = Math.floor(totalMinutes / 60);
+  }
+  return hour >= 6 && hour < 18 ? 'light' : 'dark';
+}
+
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>('system');
+  const [theme, setThemeState] = useState<Theme>('auto');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const savedTheme = (localStorage.getItem('montra-theme') as Theme) || 'system';
-    setThemeState(savedTheme);
+    try {
+      // Clear legacy permanent override so MMT auto-detection works on each new visit
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      const sessionOverride = sessionStorage.getItem(SESSION_OVERRIDE_KEY);
+      if (sessionOverride === 'light' || sessionOverride === 'dark') {
+        setThemeState(sessionOverride);
+      } else {
+        setThemeState('auto');
+      }
+    } catch {
+      setThemeState('auto');
+    }
     setMounted(true);
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
 
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
     const applyTheme = () => {
-      const isDark =
-        theme === 'dark' || (theme === 'system' && mediaQuery.matches);
-      
+      const nextResolved: 'light' | 'dark' =
+        theme === 'auto' ? getMmtTheme() : theme;
       const root = document.documentElement;
-      if (isDark) {
+      if (nextResolved === 'dark') {
         root.classList.add('dark');
-        setResolvedTheme('dark');
       } else {
         root.classList.remove('dark');
-        setResolvedTheme('light');
       }
+      setResolvedTheme(nextResolved);
     };
 
     applyTheme();
-    localStorage.setItem('montra-theme', theme);
 
-    const listener = () => {
-      if (theme === 'system') applyTheme();
-    };
+    try {
+      if (theme === 'light' || theme === 'dark') {
+        sessionStorage.setItem(SESSION_OVERRIDE_KEY, theme);
+      } else {
+        sessionStorage.removeItem(SESSION_OVERRIDE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
 
-    mediaQuery.addEventListener('change', listener);
-    return () => mediaQuery.removeEventListener('change', listener);
+    if (theme !== 'auto') return;
+
+    // Re-check every minute so open tabs smoothly switch at 6:00 AM / 6:00 PM MMT
+    const timer = window.setInterval(applyTheme, 60_000);
+    return () => window.clearInterval(timer);
   }, [theme, mounted]);
 
   const setTheme = (newTheme: Theme) => {
@@ -59,12 +100,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const toggleTheme = () => {
-    // Toggle smoothly between light and dark
-    if (resolvedTheme === 'dark') {
-      setThemeState('light');
-    } else {
-      setThemeState('dark');
-    }
+    setThemeState(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
   return (
@@ -81,4 +117,3 @@ export const useTheme = () => {
   }
   return context;
 };
-

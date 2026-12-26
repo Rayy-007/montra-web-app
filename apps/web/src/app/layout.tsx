@@ -37,9 +37,24 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const storedTheme = localStorage.getItem('montra-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (storedTheme === 'dark' || (!storedTheme && prefersDark) || (storedTheme === 'system' && prefersDark)) {
+                const override = sessionStorage.getItem('montra-theme-override');
+                let isDark = false;
+                if (override === 'dark') {
+                  isDark = true;
+                } else if (override === 'light') {
+                  isDark = false;
+                } else {
+                  const now = new Date();
+                  let hour;
+                  try {
+                    hour = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Yangon', hour: 'numeric', hourCycle: 'h23' }).format(now), 10);
+                    if (!Number.isFinite(hour)) throw new Error('bad hour');
+                  } catch (err) {
+                    hour = Math.floor(((now.getUTCHours() * 60 + now.getUTCMinutes() + 390) % 1440) / 60);
+                  }
+                  isDark = hour < 6 || hour >= 18;
+                }
+                if (isDark) {
                   document.documentElement.classList.add('dark');
                 } else {
                   document.documentElement.classList.remove('dark');

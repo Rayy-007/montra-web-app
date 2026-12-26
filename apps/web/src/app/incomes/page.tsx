@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   TrendingUp,
+  ArrowDown,
   Plus,
   CheckCircle2,
   Clock,
@@ -258,7 +259,7 @@ export default function IncomesPage() {
   return (
     <div className="space-y-4 md:space-y-6 animate-fade-in">
       {/* 1. Sticky Top Bar on Mobile / Minimal Header on Desktop */}
-      <div className="sticky top-14 z-20 -mx-5 px-5 py-2.5 bg-[#F6F7FB]/95 dark:bg-[#050714]/95 backdrop-blur-md border-b border-[#E7E9F2]/60 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 flex items-center justify-between gap-3">
+      <div className="sticky top-14 z-20 -mt-4 sm:-mt-6 md:mt-0 -mx-5 px-5 py-2 bg-white/65 dark:bg-[#050714]/65 backdrop-blur-md border-b border-white/50 dark:border-[#1C2242]/60 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none md:border-b-0 md:dark:border-b-0 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center space-x-1.5">
             <h1 className="text-xl sm:text-2xl md:text-[28px] font-extrabold tracking-tight text-[#080E49] dark:text-white leading-tight">
@@ -296,7 +297,7 @@ export default function IncomesPage() {
             onClick={() => setIsAddModalOpen(true)}
             className="py-2 px-3.5 md:py-2.5 md:px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full text-xs md:text-sm transition-colors flex items-center justify-center space-x-1.5 whitespace-nowrap active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4 flex-shrink-0" />
+            <ArrowDown className="w-4 h-4 flex-shrink-0" />
             <span>Add Income</span>
           </button>
         </div>
