@@ -1,11 +1,27 @@
 import { Router, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
-import { issueOtp, normalizeEmail, setPwdOtpId, verifyOtpToken } from '../../lib/otp';
+import {
+  changePwdOtpId,
+  hashOtp,
+  issueOtp,
+  normalizeEmail,
+  pwdProofId,
+  setPwdOtpId,
+  verifyOtpHash,
+  verifyOtpToken,
+} from '../../lib/otp';
 import { sendOtpEmail, sendPasswordSecurityAlert } from '../../lib/mailer';
-import { issueSessionCookie } from '../../lib/session';
+import {
+  clearPasswordProofCookie,
+  issueSessionCookie,
+  PWD_PROOF_COOKIE_NAME,
+  readAndVerifyPasswordProofCookie,
+  setPasswordProofCookie,
+} from '../../lib/session';
 import { handleRouteError, sendApiError } from '../../lib/errors';
 import { otpSendLimiter, otpVerifyLimiter } from '../../lib/rateLimit';
 import { ALLOWED_CURRENCIES, formatPresetAvatar, isValidPresetAvatarId } from '../../lib/avatars';
@@ -15,6 +31,7 @@ const router = Router();
 router.use(authenticateJwt);
 
 const BCRYPT_ROUNDS = 12;
+const PWD_PROOF_TTL_MS = 5 * 60 * 1000;
 
 const updateProfileSchema = z.object({
   name: z
@@ -28,19 +45,14 @@ const updateProfileSchema = z.object({
     .optional(),
 });
 
-const setPasswordSchema = z.object({
+const verifyPasswordOtpSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, 'Please enter the 6-digit verification code.'),
+});
+
+const confirmPasswordSchema = z.object({
   newPassword: z
     .string()
     .min(8, 'Password must be at least 8 characters.')
-    .max(128, 'Password is too long.'),
-});
-
-const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Please enter your current password.'),
-  newPassword: z
-    .string()
-    .min(8, 'New password must be at least 8 characters.')
     .max(128, 'Password is too long.'),
 });
 
@@ -160,7 +172,7 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Google-only user — Step 1: Send OTP to set first password
+// Step 1 (Set or Change Password): Send 6-digit email OTP
 router.post('/password/otp', otpSendLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const user = await prisma.user.findUnique({
@@ -172,17 +184,11 @@ router.post('/password/otp', otpSendLimiter, async (req: AuthRequest, res: Respo
       return sendApiError(res, 404, 'Account not found.', 'EMAIL_NOT_FOUND');
     }
 
-    if (user.passwordHash) {
-      return sendApiError(
-        res,
-        400,
-        'Your account already has a password. Use Change Password instead.',
-        'VALIDATION_ERROR'
-      );
-    }
-
     const email = normalizeEmail(user.email);
-    const issued = await issueOtp({ identifier: setPwdOtpId(email) });
+    const hasPassword = Boolean(user.passwordHash);
+    const identifier = hasPassword ? changePwdOtpId(email) : setPwdOtpId(email);
+
+    const issued = await issueOtp({ identifier });
     if (!issued.ok) {
       return sendApiError(
         res,
@@ -193,9 +199,13 @@ router.post('/password/otp', otpSendLimiter, async (req: AuthRequest, res: Respo
       );
     }
 
+    // Clear any previously issued proof token when a fresh OTP is requested
+    await prisma.verificationToken.deleteMany({ where: { identifier: pwdProofId(user.id) } });
+    clearPasswordProofCookie(res);
+
     const mailOutcome = await sendOtpEmail({
       to: email,
-      purpose: 'set_password',
+      purpose: hasPassword ? 'change_password' : 'set_password',
       code: issued.code,
       name: user.name,
     });
@@ -211,51 +221,45 @@ router.post('/password/otp', otpSendLimiter, async (req: AuthRequest, res: Respo
 
     return res.json({
       success: true,
-      message: `A 6-digit confirmation code has been sent to ${email}.`,
+      mode: hasPassword ? 'change' : 'set',
+      email,
+      message: `A 6-digit verification code has been sent to ${email}.`,
       ...(mailOutcome.sandboxNotice ? { sandboxNotice: mailOutcome.sandboxNotice } : {}),
       ...(mailOutcome.devOtpCode && process.env.NODE_ENV !== 'production'
         ? { devOtpCode: mailOutcome.devOtpCode }
         : {}),
     });
   } catch (err) {
-    return handleRouteError(res, err, 'Could not send confirmation code.');
+    return handleRouteError(res, err, 'Could not send verification code.');
   }
 });
 
-// Google-only user — Step 2: Verify OTP & set first password
-router.post('/password/set', otpVerifyLimiter, async (req: AuthRequest, res: Response) => {
+// Step 2 (Set or Change Password): Verify OTP & issue single-use httpOnly proof cookie (5m TTL)
+router.post('/password/otp/verify', otpVerifyLimiter, async (req: AuthRequest, res: Response) => {
   try {
-    const parsed = setPasswordSchema.safeParse(req.body);
+    const parsed = verifyPasswordOtpSchema.safeParse(req.body);
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message || 'Please check your password details.';
+      const msg = parsed.error.issues[0]?.message || 'Please enter the 6-digit verification code.';
       return sendApiError(res, 400, msg, 'VALIDATION_ERROR');
     }
 
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
-      select: { id: true, email: true, name: true, role: true, passwordHash: true, emailVerified: true },
+      select: { id: true, email: true, passwordHash: true, tokenVersion: true },
     });
 
     if (!user) {
       return sendApiError(res, 404, 'Account not found.', 'EMAIL_NOT_FOUND');
     }
 
-    if (user.passwordHash) {
-      return sendApiError(
-        res,
-        400,
-        'Your account already has a password. Use Change Password instead.',
-        'VALIDATION_ERROR'
-      );
-    }
-
     const email = normalizeEmail(user.email);
-    const otpIdentifier = setPwdOtpId(email);
+    const hasPassword = Boolean(user.passwordHash);
+    const otpIdentifier = hasPassword ? changePwdOtpId(email) : setPwdOtpId(email);
 
     const otpResult = await verifyOtpToken({
       identifier: otpIdentifier,
       code: parsed.data.code,
-      deleteOnSuccess: false,
+      deleteOnSuccess: true,
     });
 
     if (!otpResult.ok) {
@@ -263,7 +267,7 @@ router.post('/password/set', otpVerifyLimiter, async (req: AuthRequest, res: Res
         return sendApiError(
           res,
           400,
-          'Your confirmation code has expired. Please request a new code.',
+          'Your verification code has expired. Please request a new code.',
           'OTP_EXPIRED'
         );
       }
@@ -271,23 +275,151 @@ router.post('/password/set', otpVerifyLimiter, async (req: AuthRequest, res: Res
         return sendApiError(
           res,
           400,
-          'Too many incorrect attempts. Please request a new confirmation code.',
+          'Too many incorrect attempts. Please request a new verification code.',
           'OTP_MAX_ATTEMPTS'
         );
       }
       return sendApiError(
         res,
         400,
-        `Incorrect confirmation code. ${otpResult.remainingAttempts ?? 0} attempt(s) remaining.`,
+        `Incorrect verification code. ${otpResult.remainingAttempts ?? 0} attempt(s) remaining.`,
         'OTP_INVALID'
       );
+    }
+
+    const proofSecret = crypto.randomBytes(32).toString('hex');
+    const proofHash = hashOtp(proofSecret);
+    const proofIdentifier = pwdProofId(user.id);
+    const expiresAt = new Date(Date.now() + PWD_PROOF_TTL_MS);
+
+    await prisma.$transaction([
+      prisma.verificationToken.deleteMany({ where: { identifier: proofIdentifier } }),
+      prisma.verificationToken.create({
+        data: {
+          identifier: proofIdentifier,
+          tokenHash: proofHash,
+          attempts: 0,
+          expiresAt,
+        },
+      }),
+    ]);
+
+    const purpose = hasPassword ? 'change' : 'set';
+    setPasswordProofCookie(res, {
+      sub: user.id,
+      tv: user.tokenVersion,
+      purpose,
+      secret: proofSecret,
+    });
+
+    return res.json({
+      success: true,
+      mode: purpose,
+      expiresInSeconds: Math.floor(PWD_PROOF_TTL_MS / 1000),
+      message: 'Code verified. You can now set your new password.',
+    });
+  } catch (err) {
+    return handleRouteError(res, err, 'Could not verify code. Please try again.');
+  }
+});
+
+// Step 3 (Set or Change Password): Save new password using verified single-use proof
+router.post('/password/confirm', otpVerifyLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const parsed = confirmPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || 'Please check your password details.';
+      return sendApiError(res, 400, msg, 'VALIDATION_ERROR');
+    }
+
+    const proofPayload = readAndVerifyPasswordProofCookie(req.cookies?.[PWD_PROOF_COOKIE_NAME]);
+    if (!proofPayload || proofPayload.sub !== req.user!.id) {
+      clearPasswordProofCookie(res);
+      return sendApiError(
+        res,
+        400,
+        'Your email verification expired. Please request a new 6-digit code.',
+        'OTP_EXPIRED'
+      );
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        passwordHash: true,
+        emailVerified: true,
+        tokenVersion: true,
+      },
+    });
+
+    if (!user) {
+      clearPasswordProofCookie(res);
+      return sendApiError(res, 404, 'Account not found.', 'EMAIL_NOT_FOUND');
+    }
+
+    const hadPassword = Boolean(user.passwordHash);
+    const expectedPurpose = hadPassword ? 'change' : 'set';
+    if (proofPayload.tv !== user.tokenVersion || proofPayload.purpose !== expectedPurpose) {
+      clearPasswordProofCookie(res);
+      return sendApiError(
+        res,
+        400,
+        'Your verification session is no longer valid. Please request a new code.',
+        'OTP_EXPIRED'
+      );
+    }
+
+    const proofIdentifier = pwdProofId(user.id);
+    const existingProof = await prisma.verificationToken.findFirst({
+      where: { identifier: proofIdentifier },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (
+      !existingProof ||
+      existingProof.expiresAt.getTime() <= Date.now() ||
+      !verifyOtpHash(proofPayload.secret, existingProof.tokenHash)
+    ) {
+      await prisma.verificationToken.deleteMany({ where: { identifier: proofIdentifier } });
+      clearPasswordProofCookie(res);
+      return sendApiError(
+        res,
+        400,
+        'Your verification session expired. Please request a new 6-digit code.',
+        'OTP_EXPIRED'
+      );
+    }
+
+    if (user.passwordHash) {
+      const sameAsCurrent = await bcrypt.compare(parsed.data.newPassword, user.passwordHash);
+      if (sameAsCurrent) {
+        return sendApiError(
+          res,
+          400,
+          'Your new password must be different from your current password.',
+          'VALIDATION_ERROR'
+        );
+      }
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_ROUNDS);
 
     const updated = await prisma.$transaction(
       async (tx) => {
-        const u = await tx.user.update({
+        const deleted = await tx.verificationToken.deleteMany({
+          where: {
+            identifier: proofIdentifier,
+            tokenHash: existingProof.tokenHash,
+          },
+        });
+        if (deleted.count === 0) {
+          throw new Error('PROOF_ALREADY_USED');
+        }
+        return tx.user.update({
           where: { id: user.id },
           data: {
             passwordHash,
@@ -296,102 +428,38 @@ router.post('/password/set', otpVerifyLimiter, async (req: AuthRequest, res: Res
           },
           select: { id: true, email: true, role: true, tokenVersion: true },
         });
-        await tx.verificationToken.deleteMany({ where: { identifier: otpIdentifier } });
-        return u;
       },
       { timeout: 15000, maxWait: 10000 }
     );
 
-    // Re-issue cookie for the current device so the user stays signed in
-    issueSessionCookie(res, updated);
-
-    void sendPasswordSecurityAlert({
-      to: email,
-      method: 'created',
-      name: user.name,
-    });
-
-    return res.json({
-      success: true,
-      message: 'Password added! You can now sign in with your email and password too.',
-    });
-  } catch (err) {
-    return handleRouteError(res, err, 'Could not set password. Please try again.');
-  }
-});
-
-// Password user — Change Password
-router.post('/password/change', otpVerifyLimiter, async (req: AuthRequest, res: Response) => {
-  try {
-    const parsed = changePasswordSchema.safeParse(req.body);
-    if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message || 'Please check your password details.';
-      return sendApiError(res, 400, msg, 'VALIDATION_ERROR');
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { id: req.user!.id },
-      select: { id: true, email: true, name: true, role: true, passwordHash: true },
-    });
-
-    if (!user) {
-      return sendApiError(res, 404, 'Account not found.', 'EMAIL_NOT_FOUND');
-    }
-
-    if (!user.passwordHash) {
-      return sendApiError(
-        res,
-        400,
-        'Your account uses Google sign-in and has no password yet. Please verify your email to set a password.',
-        'USE_OTP_SETUP'
-      );
-    }
-
-    const currentValid = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
-    if (!currentValid) {
-      return sendApiError(
-        res,
-        401,
-        'Current password is incorrect. Please try again.',
-        'INVALID_PASSWORD'
-      );
-    }
-
-    if (parsed.data.currentPassword === parsed.data.newPassword) {
-      return sendApiError(
-        res,
-        400,
-        'Your new password must be different from your current password.',
-        'VALIDATION_ERROR'
-      );
-    }
-
-    const passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_ROUNDS);
-
-    const updated = await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        passwordHash,
-        tokenVersion: { increment: 1 },
-      },
-      select: { id: true, email: true, role: true, tokenVersion: true },
-    });
-
+    clearPasswordProofCookie(res);
     // Keep the current browser signed in while revoking older sessions
     issueSessionCookie(res, updated);
 
     void sendPasswordSecurityAlert({
       to: normalizeEmail(user.email),
-      method: 'changed',
+      method: hadPassword ? 'changed' : 'created',
       name: user.name,
     });
 
     return res.json({
       success: true,
-      message: 'Your password has been updated. Other active sessions have been signed out.',
+      mode: hadPassword ? 'changed' : 'created',
+      message: hadPassword
+        ? 'Password updated! Other active sessions have been signed out.'
+        : 'Password added! You can now sign in with your email and password too.',
     });
-  } catch (err) {
-    return handleRouteError(res, err, 'Could not change password. Please try again.');
+  } catch (err: any) {
+    if (err?.message === 'PROOF_ALREADY_USED') {
+      clearPasswordProofCookie(res);
+      return sendApiError(
+        res,
+        400,
+        'This verification code was already used. Please request a new code.',
+        'OTP_EXPIRED'
+      );
+    }
+    return handleRouteError(res, err, 'Could not update password. Please try again.');
   }
 });
 

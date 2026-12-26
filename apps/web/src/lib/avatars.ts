@@ -7,17 +7,28 @@ export interface PresetAvatarDef {
 }
 
 export const PRESET_AVATARS: PresetAvatarDef[] = [
-  { id: 'navy-orbit', label: 'Navy Orbit', bg: '#080E49', accent: '#8D9AFA', secondary: '#FFFFFF' },
-  { id: 'indigo-peak', label: 'Indigo Peak', bg: '#27348B', accent: '#C7D2FE', secondary: '#3B49DF' },
-  { id: 'teal-wave', label: 'Teal Wave', bg: '#0F766E', accent: '#99F6E4', secondary: '#14B8A6' },
-  { id: 'cyan-spark', label: 'Cyan Spark', bg: '#0E7490', accent: '#A5F3FC', secondary: '#22D3EE' },
-  { id: 'violet-prism', label: 'Violet Prism', bg: '#6D28D9', accent: '#DDD6FE', secondary: '#A78BFA' },
-  { id: 'rose-pulse', label: 'Rose Pulse', bg: '#9D174D', accent: '#FBCFE8', secondary: '#FB7185' },
-  { id: 'amber-arc', label: 'Amber Arc', bg: '#B45309', accent: '#FDE68A', secondary: '#FBBF24' },
-  { id: 'slate-grid', label: 'Slate Grid', bg: '#475569', accent: '#E2E8F0', secondary: '#94A3B8' },
-  { id: 'horizon-ring', label: 'Horizon Ring', bg: '#1E296B', accent: '#818CF8', secondary: '#2DD4BF' },
-  { id: 'aurora-dot', label: 'Aurora Dot', bg: '#3B49DF', accent: '#5EEAD4', secondary: '#FFFFFF' },
+  { id: 'cap-kid', label: 'Cap Kid', bg: '#4F5CEB', accent: '#FBBF24', secondary: '#C7D2FE' },
+  { id: 'glasses-scholar', label: 'Scholar', bg: '#080E49', accent: '#8D9AFA', secondary: '#E0E7FF' },
+  { id: 'mint-hoodie', label: 'Mint Cat', bg: '#0F766E', accent: '#5EEAD4', secondary: '#CCFBF1' },
+  { id: 'headphone-beat', label: 'Beat DJ', bg: '#0E7490', accent: '#38BDF8', secondary: '#E0F2FE' },
+  { id: 'beret-artist', label: 'Artist', bg: '#9D174D', accent: '#F9A8D4', secondary: '#FCE7F3' },
+  { id: 'sunny-bob', label: 'Sunny', bg: '#B45309', accent: '#FDE68A', secondary: '#FEF3C7' },
+  { id: 'astro-explorer', label: 'Explorer', bg: '#6D28D9', accent: '#C4B5FD', secondary: '#EDE9FE' },
+  { id: 'shiba-buddy', label: 'Shiba Pal', bg: '#27348B', accent: '#F59E0B', secondary: '#FEF3C7' },
 ];
+
+const LEGACY_AVATAR_MAP: Record<string, string> = {
+  'navy-orbit': 'glasses-scholar',
+  'indigo-peak': 'cap-kid',
+  'teal-wave': 'mint-hoodie',
+  'cyan-spark': 'headphone-beat',
+  'violet-prism': 'astro-explorer',
+  'rose-pulse': 'beret-artist',
+  'amber-arc': 'sunny-bob',
+  'slate-grid': 'shiba-buddy',
+  'horizon-ring': 'glasses-scholar',
+  'aurora-dot': 'cap-kid',
+};
 
 export const CURRENCY_OPTIONS = [
   { code: 'MMK', label: 'MMK — Myanmar Kyat' },
@@ -35,6 +46,7 @@ export const CURRENCY_OPTIONS = [
 
 export function parsePresetAvatarId(image: string | null | undefined): string | null {
   if (!image || !image.startsWith('avatar:')) return null;
-  const id = image.slice('avatar:'.length).trim();
-  return PRESET_AVATARS.some((item) => item.id === id) ? id : null;
+  const rawId = image.slice('avatar:'.length).trim();
+  const mapped = LEGACY_AVATAR_MAP[rawId] ?? rawId;
+  return PRESET_AVATARS.some((item) => item.id === mapped) ? mapped : null;
 }

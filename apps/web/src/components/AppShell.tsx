@@ -135,10 +135,21 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         setIsMoreOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsPickerOpen(false);
+        setIsProfileOpen(false);
+        setIsMoreOpen(false);
+      }
+    };
     if (isPickerOpen || isProfileOpen || isMoreOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isPickerOpen, isProfileOpen, isMoreOpen]);
 
   useEffect(() => {
@@ -210,8 +221,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const currentMonthLabel = MONTHS.find((m) => m.value === month)?.label || 'Month';
   const yearOptions = Array.from({ length: 36 }, (_, i) => 2020 + i);
-  const activeNav = NAV_ITEMS.find((item) => item.href === pathname);
-  const isMoreActive = MOBILE_MORE_ITEMS.some((item) => item.href === pathname);
+  const isRouteMatch = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  const activeNav = NAV_ITEMS.find((item) => isRouteMatch(item.href));
+  const isMoreActive = MOBILE_MORE_ITEMS.some((item) => isRouteMatch(item.href));
   const isDark = resolvedTheme === 'dark';
 
   const renderMobileTab = (item: NavItem) => {
@@ -316,7 +329,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = isRouteMatch(item.href);
             return (
               <Link
                 key={item.href}
@@ -558,74 +571,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </button>
 
               {user && (
-                <>
-                  {/* Mobile Profile Avatar with Dropdown */}
-                  <div className="relative md:hidden" ref={profileRef}>
-                    <button
-                      type="button"
-                      onClick={() => setIsProfileOpen((prev) => !prev)}
-                      aria-label="Open profile menu"
-                      aria-expanded={isProfileOpen}
-                      className="rounded-full ring-2 ring-white dark:ring-[#050714] shadow-sm active:scale-95 transition-transform"
-                    >
-                      <UserAvatar name={user.name} image={user.image} size={32} />
-                    </button>
+                <div className="relative" ref={profileRef}>
+                  {/* Mobile Profile Avatar Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileOpen((prev) => !prev)}
+                    aria-label="Open profile menu"
+                    aria-haspopup="menu"
+                    aria-expanded={isProfileOpen}
+                    className="md:hidden rounded-full ring-2 ring-white dark:ring-[#050714] shadow-sm active:scale-95 transition-transform"
+                  >
+                    <UserAvatar name={user.name} image={user.image} size={32} />
+                  </button>
 
-                    {isProfileOpen && (
-                      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0B0F26] rounded-3xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-2 z-50 animate-modal-slide">
-                        <div className="flex items-center space-x-2.5 px-3 py-2.5 border-b border-[#E7E9F2] dark:border-[#1C2242] mb-1.5">
-                          <UserAvatar name={user.name} image={user.image} size={32} />
-                          <div className="min-w-0 leading-tight">
-                            <div className="text-xs font-bold text-[#080E49] dark:text-slate-100 truncate">
-                              {user.name}
-                            </div>
-                            <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                              {user.currency}
-                            </div>
-                          </div>
-                        </div>
-
-                        <Link
-                          href="/profile"
-                          onClick={() => setIsProfileOpen(false)}
-                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-1"
-                        >
-                          <UserCircle className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-                          <span>Profile &amp; Settings</span>
-                        </Link>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsProfileOpen(false);
-                            setIsSummaryModalOpen(true);
-                          }}
-                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-1"
-                        >
-                          <Download className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-                          <span>Download Summary</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsProfileOpen(false);
-                            logout();
-                          }}
-                          className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-2xl text-xs font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          <span>Log out</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* User Profile Pill (Desktop) */}
-                  <Link
-                    href="/profile"
-                    title="Profile & Account Settings"
-                    className="hidden md:flex items-center space-x-2.5 pl-2 pr-3.5 py-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:border-[#080E49]/40 dark:hover:border-[#5B6CF9]/60 transition-colors"
+                  {/* Desktop User Profile Pill Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileOpen((prev) => !prev)}
+                    aria-label="Open profile menu"
+                    aria-haspopup="menu"
+                    aria-expanded={isProfileOpen}
+                    title="Profile & Account Menu"
+                    className="hidden md:flex items-center space-x-2.5 pl-2 pr-3 py-1 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:border-[#080E49]/40 dark:hover:border-[#5B6CF9]/60 transition-colors"
                   >
                     <UserAvatar name={user.name} image={user.image} size={28} />
                     <div className="text-left leading-tight">
@@ -636,8 +603,78 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         {user.currency}
                       </div>
                     </div>
-                  </Link>
-                </>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                        isProfileOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isProfileOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl shadow-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-2 z-50 animate-modal-slide"
+                    >
+                      <div className="flex items-center space-x-2.5 px-3 py-2.5 border-b border-[#E7E9F2] dark:border-[#1C2242] mb-1.5">
+                        <UserAvatar name={user.name} image={user.image} size={36} />
+                        <div className="min-w-0 flex-1 leading-tight">
+                          <div className="text-xs font-bold text-[#080E49] dark:text-slate-100 truncate">
+                            {user.name}
+                          </div>
+                          <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                            {user.email}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F6F7FB] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#1C2242] flex-shrink-0">
+                          {user.currency}
+                        </span>
+                      </div>
+
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl md:rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-0.5"
+                      >
+                        <UserCircle className="w-4 h-4 text-[#080E49] dark:text-[#8D9AFA]" />
+                        <span>Profile &amp; Settings</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsProfileOpen(false);
+                          setIsSummaryModalOpen(true);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl md:rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors text-left mb-1"
+                      >
+                        <span className="flex items-center space-x-2.5 min-w-0">
+                          <Download className="w-4 h-4 text-[#3B49DF] dark:text-[#8D9AFA] flex-shrink-0" />
+                          <span className="truncate">Monthly Summary (PDF)</span>
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                          {currentMonthLabel.slice(0, 3)} {year}
+                        </span>
+                      </button>
+
+                      <div className="border-t border-[#E7E9F2] dark:border-[#1C2242] pt-1 mt-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            logout();
+                          }}
+                          className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl md:rounded-xl text-xs font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Log out</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>

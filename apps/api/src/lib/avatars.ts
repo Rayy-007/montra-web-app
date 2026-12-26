@@ -1,14 +1,12 @@
 export const PRESET_AVATAR_IDS = [
-  'navy-orbit',
-  'indigo-peak',
-  'teal-wave',
-  'cyan-spark',
-  'violet-prism',
-  'rose-pulse',
-  'amber-arc',
-  'slate-grid',
-  'horizon-ring',
-  'aurora-dot',
+  'cap-kid',
+  'glasses-scholar',
+  'mint-hoodie',
+  'headphone-beat',
+  'beret-artist',
+  'sunny-bob',
+  'astro-explorer',
+  'shiba-buddy',
 ] as const;
 
 export type PresetAvatarId = (typeof PRESET_AVATAR_IDS)[number];

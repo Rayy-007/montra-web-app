@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-export type OtpEmailPurpose = 'register' | 'reset' | 'set_password';
+export type OtpEmailPurpose = 'register' | 'reset' | 'set_password' | 'change_password';
 export type SecurityAlertMethod = 'reset' | 'created' | 'changed';
 
 type MailProvider = 'gmail' | 'resend' | 'none';
@@ -96,6 +96,13 @@ function buildOtpTemplate(purpose: OtpEmailPurpose, code: string, name?: string)
       intro: 'Enter this 6-digit code in Profile Settings to add a password to your Google-linked Montra account.',
       ignoreLine:
         'If you did not request this code, ignore this email and review your account activity.',
+    },
+    change_password: {
+      subject: 'Confirm your Montra password change',
+      heading: 'Confirm password change',
+      intro: 'Enter this 6-digit code to verify your identity before changing your Montra password.',
+      ignoreLine:
+        'If you did not request a password change, ignore this email and review your account security.',
     },
   };
 

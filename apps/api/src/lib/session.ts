@@ -5,9 +5,11 @@ import { UserRole } from '@prisma/client';
 
 export const SESSION_COOKIE_NAME = 'montra_session';
 export const OAUTH_STATE_COOKIE_NAME = 'montra_oauth_state';
+export const PWD_PROOF_COOKIE_NAME = 'montra_pwd_proof';
 
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
+const PWD_PROOF_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
 let warnedFallbackSecret = false;
 
@@ -135,4 +137,42 @@ export function timingSafeStringEqual(a: string, b: string): boolean {
   const bufB = Buffer.from(b, 'utf8');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export interface PwdProofPayload {
+  sub: string;
+  tv: number;
+  purpose: 'set' | 'change';
+  secret: string;
+}
+
+export function setPasswordProofCookie(res: Response, payload: PwdProofPayload): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  const signed = jwt.sign(payload, getJwtSecret(), { expiresIn: '5m' });
+  res.cookie(PWD_PROOF_COOKIE_NAME, signed, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    maxAge: PWD_PROOF_MAX_AGE_MS,
+  });
+}
+
+export function readAndVerifyPasswordProofCookie(cookieVal: unknown): PwdProofPayload | null {
+  if (typeof cookieVal !== 'string' || !cookieVal) return null;
+  try {
+    return jwt.verify(cookieVal, getJwtSecret()) as PwdProofPayload;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPasswordProofCookie(res: Response): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie(PWD_PROOF_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+  });
 }

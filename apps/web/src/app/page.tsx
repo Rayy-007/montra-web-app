@@ -8,7 +8,6 @@ import {
   ArrowDown,
   ArrowUpRight,
   ArrowLeftRight,
-  Download,
   ChevronRight,
   Receipt,
   Target,
@@ -36,7 +35,6 @@ import { normalizeLegacyColor } from '../lib/colorPalette';
 import { AddExpenseModal } from '../components/AddExpenseModal';
 import { AddIncomeModal } from '../components/AddIncomeModal';
 import { TransferModal } from '../components/TransferModal';
-import { MonthlySummaryModal } from '../components/MonthlySummaryModal';
 import { SegmentedDonutCard, SegmentedDonutRing } from '../components/SegmentedDonutCard';
 import { WalletLogo } from '../components/WalletLogo';
 import { ProgressLoading } from '../components/ProgressLoading';
@@ -287,7 +285,6 @@ export default function DashboardPage() {
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
-  const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
   const [activeBudgetSliceId, setActiveBudgetSliceId] = useState<string | null>(null);
@@ -665,17 +662,6 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => {
                     setIsOverflowOpen(false);
-                    setIsSummaryModalOpen(true);
-                  }}
-                  className="w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl text-xs font-semibold text-[#080E49] dark:text-slate-200 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors"
-                >
-                  <Download className="w-4 h-4 text-slate-400" />
-                  <span>Download Summary</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOverflowOpen(false);
                     handleMutationSuccess();
                   }}
                   disabled={loading || chartLoading}
@@ -840,16 +826,6 @@ export default function DashboardPage() {
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               <span>Move</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsSummaryModalOpen(true)}
-              title="Download Monthly Summary PDF"
-              className="inline-flex py-2 px-3.5 border border-[#E7E9F2] dark:border-[#1C2242] bg-white dark:bg-[#0B0F26] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-200 font-semibold rounded-full text-xs transition-colors items-center space-x-1.5 whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -1728,13 +1704,6 @@ export default function DashboardPage() {
         isOpen={isTransferModalOpen}
         onClose={() => setIsTransferModalOpen(false)}
         onSuccess={handleMutationSuccess}
-      />
-
-      <MonthlySummaryModal
-        isOpen={isSummaryModalOpen}
-        onClose={() => setIsSummaryModalOpen(false)}
-        month={month}
-        year={year}
       />
     </div>
   );

@@ -22,6 +22,14 @@ export function setPwdOtpId(email: string): string {
   return `setpwd:${normalizeEmail(email)}`;
 }
 
+export function changePwdOtpId(email: string): string {
+  return `changepwd:${normalizeEmail(email)}`;
+}
+
+export function pwdProofId(userId: string): string {
+  return `pwdproof:${userId}`;
+}
+
 export function generateOtpCode(): string {
   return crypto.randomInt(100000, 1000000).toString();
 }
