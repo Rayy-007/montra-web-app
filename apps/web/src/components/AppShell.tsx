@@ -36,6 +36,7 @@ import { useToast } from '../context/ToastContext';
 import { MONTHS } from '../lib/utils';
 import { Logo } from './Logo';
 import { UserAvatar } from './UserAvatar';
+import { SkyCloudBackdrop } from './SkyCloudBackdrop';
 import { MonthlySummaryModal } from './MonthlySummaryModal';
 import { AddExpenseModal } from './AddExpenseModal';
 import { AddIncomeModal } from './AddIncomeModal';
@@ -375,9 +376,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="relative isolate flex-1 min-w-0 flex flex-col">
+        {/* Global Animated Sky-Cloud Backdrop (Desktop & Mobile, Light & Dark) */}
+        <SkyCloudBackdrop />
+
         {/* Compact Sticky Top Bar */}
-        <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#F6F7FB]/90 md:bg-white/90 dark:bg-[#050714]/90 backdrop-blur-md border-b border-[#E7E9F2]/70 md:border-[#E7E9F2] dark:border-[#1C2242] transition-colors">
+        <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/55 md:bg-white/60 dark:bg-[#050714]/55 backdrop-blur-md border-b border-white/50 md:border-[#E7E9F2]/60 dark:border-[#1C2242]/70 transition-colors">
           <div className="max-w-[1360px] mx-auto h-full px-5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:gap-3">
             {/* Left: Mobile Logo / Desktop Route Context */}
             <div className="flex items-center order-1 min-w-0 flex-shrink-0">
@@ -683,7 +687,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         {/* Page Content (extra horizontal inset & bottom clearance on mobile for notched nav) */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-8">
+        <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-8">
           {children}
         </main>
       </div>

@@ -37,6 +37,7 @@ import { AddIncomeModal } from '../components/AddIncomeModal';
 import { TransferModal } from '../components/TransferModal';
 import { SegmentedDonutCard, SegmentedDonutRing } from '../components/SegmentedDonutCard';
 import { WalletLogo } from '../components/WalletLogo';
+import { SkyCloudCardOverlay } from '../components/SkyCloudBackdrop';
 import { ProgressLoading } from '../components/ProgressLoading';
 import { InfoTooltip } from '../components/InfoTooltip';
 import api from '../lib/api';
@@ -233,14 +234,20 @@ const TimelineTooltip = ({
 function DeltaPill({
   delta,
   goodWhenUp = true,
+  onDark = false,
 }: {
   delta: { pct: number | null; label: string; direction: 'up' | 'down' | 'flat'; isTextOnly?: boolean };
   goodWhenUp?: boolean;
+  onDark?: boolean;
 }) {
   if (delta.isTextOnly || delta.pct === null) {
     return (
       <div className="mt-2">
-        <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+        <span
+          className={`text-[11px] font-medium ${
+            onDark ? 'text-white/70' : 'text-slate-400 dark:text-slate-500'
+          }`}
+        >
           {delta.label}
         </span>
       </div>
@@ -251,12 +258,17 @@ function DeltaPill({
       ? null
       : (delta.direction === 'up') === goodWhenUp;
 
-  const badgeClass =
-    isPositive === null
-      ? 'bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400'
+  const badgeClass = onDark
+    ? isPositive === null
+      ? 'bg-white/15 text-white/85'
       : isPositive
-      ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300'
-      : 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300';
+      ? 'bg-[#2DD4BF]/20 text-[#99F6E4]'
+      : 'bg-[#FB7185]/25 text-[#FECDD3]'
+    : isPositive === null
+    ? 'bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400'
+    : isPositive
+    ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-teal-300'
+    : 'bg-rose-50 dark:bg-rose-950/50 text-[#BE123C] dark:text-rose-300';
 
   const suffixText =
     delta.direction === 'up'
@@ -272,7 +284,11 @@ function DeltaPill({
         {delta.direction === 'down' && <span>↓</span>}
         <span>{delta.label}</span>
       </span>
-      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+      <span
+        className={`text-[11px] ${
+          onDark ? 'text-white/70' : 'text-slate-400 dark:text-slate-500'
+        }`}
+      >
         {suffixText}
       </span>
     </div>
@@ -556,59 +572,38 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-4 md:space-y-5 animate-fade-in">
+    <div className="relative space-y-4 md:space-y-5 animate-fade-in">
       {/* ================================================================= */}
-      {/* MOBILE-ONLY HERO: Soft Cloud Sky Balance + Pill Actions + KPIs   */}
+      {/* MOBILE-ONLY HERO: Floating Glass Card Over Live Moving Sky Clouds */}
       {/* ================================================================= */}
-      <div className="md:hidden space-y-4 pt-1">
-        {/* 2. Centered Hero Balance Card with Soft Cloud Horizon */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#DCE2F7] dark:border-[#1E264D] bg-gradient-to-b from-[#EBF0FF] via-[#F6F8FF] to-[#FFFFFF] dark:from-[#121942] dark:via-[#0D1230] dark:to-[#0B0F26] px-5 pt-4 pb-5 text-center">
-          {/* Soft Atmospheric Cloud Layer (Light & Dark Mode) */}
-          <svg
-            viewBox="0 0 360 176"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 w-full h-full"
-          >
-            {/* Soft upper-left cloud puff */}
-            <path
-              d="M-20 48 C10 20 58 22 86 40 C106 24 142 28 160 48 L160 72 L-20 72 Z"
-              className="fill-white/75 dark:fill-[#8D9AFA]/[0.07]"
-            />
-            {/* Soft upper-right drifting cloud */}
-            <path
-              d="M210 56 C228 34 266 30 294 44 C314 26 352 28 380 52 L380 80 L210 80 Z"
-              className="fill-white/65 dark:fill-[#8D9AFA]/[0.06]"
-            />
-            {/* Gentle lower cloud horizon */}
-            <path
-              d="M-10 148 C34 124 84 128 120 142 C164 118 226 120 264 140 C298 122 338 126 372 146 L372 180 L-10 180 Z"
-              className="fill-white/90 dark:fill-[#3B49DF]/[0.09]"
-            />
-          </svg>
+      <div className="relative z-10 md:hidden space-y-4 pt-2">
+        {/* 2. Centered Hero Balance Card (Reference White Card Floating Over Blue Sky Clouds) */}
+        <div className="relative z-10 overflow-hidden rounded-3xl border border-white/90 dark:border-[#242D5C] bg-white/80 dark:bg-[#0B0F26]/80 backdrop-blur-md px-5 pt-4 pb-5 text-center shadow-[0_12px_36px_rgba(8,14,73,0.08)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+          {/* Subtle moving cloud layer echoing the sky behind */}
+          <SkyCloudCardOverlay variant="light" />
 
           {/* Subtle Top-Right Wallet Shortcut */}
           <button
             type="button"
             onClick={() => router.push('/wallets')}
             aria-label="Open Wallet"
-            className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/80 dark:bg-[#141936]/80 border border-[#DCE2F7] dark:border-[#242C58] text-[#080E49] dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
+            className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-[#141936]/90 border border-[#DCE2F5] dark:border-[#242C58] text-[#080E49] dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform"
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
 
           <div className="relative z-10 space-y-2 pt-1">
-            <p className="text-xs font-bold text-[#3B49DF] dark:text-[#8D9AFA] tracking-tight px-9 truncate">
+            <p className="text-xs font-bold text-[#080E49] dark:text-white tracking-tight px-9 truncate">
               {greeting}, {user.name}
             </p>
 
-            <div className="inline-flex items-center justify-center space-x-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="inline-flex items-center justify-center space-x-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span>Total balance</span>
               <button
                 type="button"
                 onClick={toggleHideBalance}
                 aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-                className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                className="p-1 rounded-full text-slate-500 hover:text-[#080E49] dark:text-slate-400 dark:hover:text-white transition-colors"
               >
                 {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
@@ -618,14 +613,14 @@ export default function DashboardPage() {
               <span className="text-[36px] font-black tracking-tight text-[#080E49] dark:text-white tabular-nums">
                 {hideBalance ? '••••••' : formatPlainAmount(totalBalance)}
               </span>
-              <span className="text-sm font-bold text-slate-400 dark:text-slate-500">
+              <span className="text-sm font-bold text-slate-500 dark:text-slate-400">
                 MMK
               </span>
             </div>
 
             {/* Single frosted inline comparison pill */}
             <div className="pt-1 flex justify-center">
-              <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/85 dark:bg-[#141936]/85 border border-[#E7E9F2]/90 dark:border-[#242C58] text-[11px] font-medium text-slate-500 dark:text-slate-400 backdrop-blur-sm">
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/90 dark:bg-[#141936]/90 border border-[#E7E9F2] dark:border-[#242C58] text-[11px] font-medium text-slate-500 dark:text-slate-300 backdrop-blur-sm">
                 {balanceDelta.isTextOnly || balanceDelta.pct === null ? (
                   <span>{balanceDelta.label}</span>
                 ) : (
@@ -817,7 +812,7 @@ export default function DashboardPage() {
       {/* ================================================================= */}
       {/* DESKTOP-ONLY: Greeting + Actions + 4 KPI Cards                    */}
       {/* ================================================================= */}
-      <div className="hidden md:block space-y-5">
+      <div className="relative z-10 hidden md:block space-y-5">
         {/* Greeting & Compact Actions Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -871,12 +866,14 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* 4 Crisp Bordered KPI Cards (Matching FinSet Reference) */}
+        {/* 4 Crisp Bordered KPI Cards (Total balance uniquely Deep-Navy tinted with soft white cloud) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {/* Total Balance */}
-          <div className="bg-white dark:bg-[#0B0F26] rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-5 flex flex-col justify-between transition-colors hover:border-[#C3CAFD] dark:hover:border-[#3B49DF]/50">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center space-x-1 text-sm font-medium text-slate-600 dark:text-slate-400">
+          {/* Total Balance (Rich Deep Navy Card with Live Drifting White Clouds) */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#080E49] via-[#101B69] to-[#1D2D96] dark:from-[#0C1459] dark:via-[#142078] dark:to-[#2434A8] rounded-2xl border border-[#080E49] dark:border-[#3B49DF]/70 p-5 flex flex-col justify-between shadow-[0_10px_28px_rgba(8,14,73,0.16)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5">
+            <SkyCloudCardOverlay variant="navy" />
+
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-1 text-sm font-semibold text-white/85">
                 <span>Total balance</span>
                 <InfoTooltip content="Includes Daily Wallets, Main Bank reserve, and Saved Goal money." />
                 <button
@@ -884,7 +881,7 @@ export default function DashboardPage() {
                   onClick={toggleHideBalance}
                   aria-label={hideBalance ? 'Show balances' : 'Hide balances'}
                   title={hideBalance ? 'Show balances' : 'Hide balances'}
-                  className="p-1 rounded-full text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+                  className="p-1 rounded-full text-white/65 hover:text-white transition-colors"
                 >
                   {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
@@ -893,16 +890,16 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => router.push('/wallets')}
                 aria-label="Open Wallet"
-                className="w-8 h-8 rounded-full border border-[#E7E9F2] dark:border-[#1C2242] hover:bg-[#F6F7FB] dark:hover:bg-[#141936] text-[#080E49] dark:text-slate-300 flex items-center justify-center transition-colors flex-shrink-0"
+                className="w-8 h-8 rounded-full border border-white/25 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors flex-shrink-0 backdrop-blur-sm"
               >
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             </div>
-            <div className="mt-3">
-              <div className="text-2xl sm:text-[26px] font-black text-[#080E49] dark:text-white tracking-tight tabular-nums leading-tight">
+            <div className="relative z-10 mt-3">
+              <div className="text-2xl sm:text-[26px] font-black text-white tracking-tight tabular-nums leading-tight">
                 {hideBalance ? '•••••• MMK' : formatMMK(totalBalance)}
               </div>
-              <DeltaPill delta={balanceDelta} goodWhenUp />
+              <DeltaPill delta={balanceDelta} goodWhenUp onDark />
             </div>
           </div>
 
@@ -980,7 +977,7 @@ export default function DashboardPage() {
       {/* ================================================================= */}
       {/* 5. Expense Pace Card (+ Desktop Budget Donut beside it)           */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
         {/* Left: Expense vs Budget Limit Timeline */}
         <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 flex flex-col space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
@@ -1240,7 +1237,7 @@ export default function DashboardPage() {
       {/* ================================================================= */}
       {/* 6. MOBILE-ONLY: Combined Budget and Saving Goals Card             */}
       {/* ================================================================= */}
-      <div className="lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 space-y-4">
+      <div className="relative z-10 lg:hidden bg-white dark:bg-[#0B0F26] rounded-3xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 space-y-4">
         {/* Budget / Expense Section */}
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
@@ -1500,7 +1497,7 @@ export default function DashboardPage() {
       {/* ================================================================= */}
       {/* 7. Recent Transactions (+ Desktop Saving Goals beside it)         */}
       {/* ================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
         {/* Left: Recent Transactions */}
         <div className="lg:col-span-7 bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-4 sm:p-5 flex flex-col space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between gap-2">
