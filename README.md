@@ -284,10 +284,13 @@ DATABASE_URL="postgresql://username:password@ep-cool-frost-12345.ap-southeast-1.
 ```
 
 #### Frontend Client (`apps/web/.env.local`)
-Create a `.env.local` file inside `apps/web/`:
+Montra uses HttpOnly session cookies via a same-origin Next.js `/api/*` rewrite proxy (see `apps/web/next.config.mjs`).
+By default in local development, it proxies `/api/*` to `http://localhost:5000/api/*`.
+
+For production (e.g., Vercel + Render), set `BACKEND_API_URL` on Vercel and **do not** set `NEXT_PUBLIC_API_URL` to a cross-origin URL (otherwise `SameSite=Lax` cookies and strict CORS will block sign-in):
 
 ```env
-NEXT_PUBLIC_API_URL="http://localhost:5000/api"
+BACKEND_API_URL="https://your-api-service.onrender.com"
 ```
 
 ---
