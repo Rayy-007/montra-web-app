@@ -37,7 +37,11 @@ function RegisterFormInner() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | undefined>(undefined);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [devNotice, setDevNotice] = useState<{ message?: string; code?: string } | null>(null);
+  const [devNotice, setDevNotice] = useState<{
+    message?: string;
+    code?: string;
+    isInApp?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -86,8 +90,13 @@ function RegisterFormInner() {
       setStep(2);
       setCooldown(60);
       setInfoMessage(res.message);
-      if (res.devOtpCode || res.sandboxNotice) {
-        setDevNotice({ message: res.sandboxNotice, code: res.devOtpCode });
+      const shownCode = res.inAppOtpCode || res.devOtpCode;
+      if (shownCode || res.sandboxNotice) {
+        setDevNotice({
+          message: res.sandboxNotice,
+          code: shownCode,
+          isInApp: Boolean(res.inAppOtpMode),
+        });
       } else {
         setDevNotice(null);
       }
@@ -188,12 +197,23 @@ function RegisterFormInner() {
         )}
 
         {devNotice && step === 2 && (
-          <div className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-3 rounded-2xl border border-amber-200 dark:border-amber-900/50 space-y-1">
-            <div className="font-semibold">Local Dev Notice</div>
-            <div>{devNotice.message}</div>
+          <div className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 rounded-2xl border border-amber-200 dark:border-amber-900/50 space-y-2">
+            <div className="font-semibold">
+              {devNotice.isInApp ? 'Verification Code' : 'Local Dev Notice'}
+            </div>
+            {devNotice.message && <div className="leading-relaxed">{devNotice.message}</div>}
             {devNotice.code && (
-              <div className="font-mono font-bold tracking-widest text-sm tabular-nums pt-0.5">
-                Code: {devNotice.code}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <div className="font-mono font-extrabold tracking-[0.2em] text-base tabular-nums">
+                  {devNotice.code}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCode(devNotice.code || '')}
+                  className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#080E49] text-white dark:bg-[#3B49DF] hover:opacity-90 transition-opacity whitespace-nowrap"
+                >
+                  Fill Code
+                </button>
               </div>
             )}
           </div>
