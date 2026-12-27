@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { isProductionEnvironment } from './session';
 
 export type OtpEmailPurpose = 'register' | 'reset' | 'set_password' | 'change_password';
 export type SecurityAlertMethod = 'reset' | 'created' | 'changed';
@@ -319,7 +320,7 @@ export function evaluateOtpMailOutcome(params: {
   code: string;
   dispatch: Awaited<ReturnType<typeof dispatchMail>>;
 }): OtpMailOutcome {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
 
   if (!isProd) {
     console.log(

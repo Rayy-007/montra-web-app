@@ -13,11 +13,15 @@ const PWD_PROOF_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
 let warnedFallbackSecret = false;
 
+export function isProductionEnvironment(): boolean {
+  return process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+}
+
 export function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET?.trim();
   if (secret) return secret;
 
-  if (process.env.NODE_ENV === 'production') {
+  if (isProductionEnvironment()) {
     throw new Error('JWT_SECRET must be set in production.');
   }
 
@@ -55,7 +59,7 @@ export function verifySessionToken(token: string): SessionJwtPayload {
 }
 
 export function setSessionCookie(res: Response, token: string): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -75,7 +79,7 @@ export function issueSessionCookie(
 }
 
 export function clearSessionCookie(res: Response): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   res.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
@@ -91,7 +95,7 @@ export interface OAuthStatePayload {
 }
 
 export function setOAuthStateCookie(res: Response, payload: OAuthStatePayload): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   const signed = jwt.sign(payload, getJwtSecret(), { expiresIn: '10m' });
   res.cookie(OAUTH_STATE_COOKIE_NAME, signed, {
     httpOnly: true,
@@ -112,7 +116,7 @@ export function readAndVerifyOAuthStateCookie(cookieVal: unknown): OAuthStatePay
 }
 
 export function clearOAuthStateCookie(res: Response): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
@@ -147,7 +151,7 @@ export interface PwdProofPayload {
 }
 
 export function setPasswordProofCookie(res: Response, payload: PwdProofPayload): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   const signed = jwt.sign(payload, getJwtSecret(), { expiresIn: '5m' });
   res.cookie(PWD_PROOF_COOKIE_NAME, signed, {
     httpOnly: true,
@@ -168,7 +172,7 @@ export function readAndVerifyPasswordProofCookie(cookieVal: unknown): PwdProofPa
 }
 
 export function clearPasswordProofCookie(res: Response): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionEnvironment();
   res.clearCookie(PWD_PROOF_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
