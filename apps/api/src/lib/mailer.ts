@@ -1,12 +1,41 @@
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { isProductionEnvironment } from './session';
 
 export type OtpEmailPurpose = 'register' | 'reset' | 'set_password' | 'change_password';
 export type SecurityAlertMethod = 'reset' | 'created' | 'changed';
 
-type MailProvider = 'gmail' | 'resend' | 'none';
+type MailProvider = 'gmail_api' | 'gmail' | 'resend' | 'none';
 
 const MAIL_TIMEOUT_MS = 10_000;
+
+interface CachedGmailToken {
+  fingerprint: string;
+  accessToken: string;
+  expiresAtMs: number;
+}
+
+let cachedGmailToken: CachedGmailToken | null = null;
+
+function sanitizeHeaderValue(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function encodeMimeHeaderWord(value: string): string {
+  const clean = sanitizeHeaderValue(value);
+  return `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`;
+}
+
+function getGmailApiConfig() {
+  const user = process.env.GMAIL_USER?.trim();
+  const clientId =
+    process.env.GMAIL_CLIENT_ID?.trim() || process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret =
+    process.env.GMAIL_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.GMAIL_REFRESH_TOKEN?.trim();
+  if (!user || !clientId || !clientSecret || !refreshToken) return null;
+  return { user, clientId, clientSecret, refreshToken };
+}
 
 function getGmailConfig() {
   const user = process.env.GMAIL_USER?.trim();
@@ -24,8 +53,12 @@ function getResendConfig() {
 
 export function selectMailProvider(): MailProvider {
   const override = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+  if (override === 'gmail_api' || override === 'gmail-api') {
+    return getGmailApiConfig() ? 'gmail_api' : 'none';
+  }
   if (override === 'gmail') return getGmailConfig() ? 'gmail' : 'none';
   if (override === 'resend') return getResendConfig() ? 'resend' : 'none';
+  if (getGmailApiConfig()) return 'gmail_api';
   if (getGmailConfig()) return 'gmail';
   if (getResendConfig()) return 'resend';
   return 'none';
@@ -193,6 +226,159 @@ function buildSecurityAlertTemplate(method: SecurityAlertMethod, name?: string) 
   return { subject: info.subject, html, text };
 }
 
+async function getGmailAccessToken(
+  cfg: NonNullable<ReturnType<typeof getGmailApiConfig>>,
+  forceRefresh = false
+): Promise<string> {
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(`${cfg.clientId}:${cfg.refreshToken}`)
+    .digest('hex');
+
+  if (
+    !forceRefresh &&
+    cachedGmailToken &&
+    cachedGmailToken.fingerprint === fingerprint &&
+    cachedGmailToken.expiresAtMs > Date.now() + 60_000
+  ) {
+    return cachedGmailToken.accessToken;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MAIL_TIMEOUT_MS);
+
+  try {
+    const response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        refresh_token: cfg.refreshToken,
+        grant_type: 'refresh_token',
+      }).toString(),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new Error(`Gmail OAuth token HTTP ${response.status}: ${errText.slice(0, 200)}`);
+    }
+
+    const data = (await response.json()) as {
+      access_token?: string;
+      expires_in?: number;
+    };
+
+    if (!data.access_token) {
+      throw new Error('Gmail OAuth token response missing access_token');
+    }
+
+    const expiresInSec = typeof data.expires_in === 'number' && data.expires_in > 0 ? data.expires_in : 3600;
+    cachedGmailToken = {
+      fingerprint,
+      accessToken: data.access_token,
+      expiresAtMs: Date.now() + expiresInSec * 1000,
+    };
+
+    return data.access_token;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildRawMimeMessage(params: {
+  fromName: string;
+  fromEmail: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): string {
+  const boundary = `montra_${crypto.randomBytes(12).toString('hex')}`;
+  const safeFromEmail = sanitizeHeaderValue(params.fromEmail);
+  const safeTo = sanitizeHeaderValue(params.to);
+  const encodedFromName = encodeMimeHeaderWord(params.fromName || 'Montra');
+  const encodedSubject = encodeMimeHeaderWord(params.subject);
+  const wrapBase64 = (input: string) =>
+    Buffer.from(input, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n');
+  const textBase64 = wrapBase64(params.text);
+  const htmlBase64 = wrapBase64(params.html);
+
+  const lines = [
+    `From: ${encodedFromName} <${safeFromEmail}>`,
+    `To: ${safeTo}`,
+    `Subject: ${encodedSubject}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    textBase64,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    htmlBase64,
+    '',
+    `--${boundary}--`,
+  ];
+
+  return Buffer.from(lines.join('\r\n'), 'utf8').toString('base64url');
+}
+
+async function sendViaGmailApi(to: string, subject: string, html: string, text: string) {
+  const cfg = getGmailApiConfig();
+  if (!cfg) {
+    throw new Error('Gmail API (HTTPS) is not configured');
+  }
+
+  const fromName = process.env.EMAIL_FROM_NAME?.trim() || 'Montra';
+  const raw = buildRawMimeMessage({
+    fromName,
+    fromEmail: cfg.user,
+    to,
+    subject,
+    html,
+    text,
+  });
+
+  const postMessage = async (accessToken: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), MAIL_TIMEOUT_MS);
+    try {
+      return await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ raw }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  let accessToken = await getGmailAccessToken(cfg, false);
+  let response = await postMessage(accessToken);
+
+  if (response.status === 401) {
+    cachedGmailToken = null;
+    accessToken = await getGmailAccessToken(cfg, true);
+    response = await postMessage(accessToken);
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Gmail API HTTP ${response.status}: ${errText.slice(0, 200)}`);
+  }
+}
+
 async function sendViaGmail(to: string, subject: string, html: string, text: string) {
   const cfg = getGmailConfig();
   if (!cfg) {
@@ -267,21 +453,29 @@ async function dispatchMail(to: string, subject: string, html: string, text: str
     return {
       delivered: false,
       provider: 'none',
-      errorMessage: 'No email provider configured (GMAIL_USER/GMAIL_APP_PASSWORD or RESEND_API_KEY).',
+      errorMessage:
+        'No email provider configured (GMAIL_REFRESH_TOKEN + OAuth creds, GMAIL_USER/GMAIL_APP_PASSWORD, or RESEND_API_KEY).',
       isSandboxOrConfig: true,
     };
   }
 
   const attemptOrder: MailProvider[] = [primary];
   if (!override) {
-    if (primary === 'gmail' && getResendConfig()) attemptOrder.push('resend');
-    if (primary === 'resend' && getGmailConfig()) attemptOrder.push('gmail');
+    const fallbacks: MailProvider[] = [];
+    if (getGmailApiConfig()) fallbacks.push('gmail_api');
+    if (getGmailConfig()) fallbacks.push('gmail');
+    if (getResendConfig()) fallbacks.push('resend');
+    for (const candidate of fallbacks) {
+      if (!attemptOrder.includes(candidate)) attemptOrder.push(candidate);
+    }
   }
 
   let lastErr = '';
   for (const provider of attemptOrder) {
     try {
-      if (provider === 'gmail') {
+      if (provider === 'gmail_api') {
+        await sendViaGmailApi(to, subject, html, text);
+      } else if (provider === 'gmail') {
         await sendViaGmail(to, subject, html, text);
       } else if (provider === 'resend') {
         await sendViaResend(to, subject, html, text);

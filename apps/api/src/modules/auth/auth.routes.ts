@@ -22,7 +22,7 @@ import {
   resetOtpId,
   verifyOtpToken,
 } from '../../lib/otp';
-import { sendOtpEmail, sendPasswordSecurityAlert } from '../../lib/mailer';
+import { sendOtpEmail, sendPasswordSecurityAlert, selectMailProvider } from '../../lib/mailer';
 import { handleRouteError, sendApiError } from '../../lib/errors';
 import { loginLimiter, otpSendLimiter, otpVerifyLimiter } from '../../lib/rateLimit';
 import { getAppOrigin, sanitizeSafeInternalPath } from '../../lib/redirect';
@@ -88,6 +88,10 @@ function formatPublicUser(user: {
     hasPassword: Boolean(user.passwordHash),
     createdAt: user.createdAt,
   };
+}
+
+function isRegisterInAppOtpEnabled(): boolean {
+  return process.env.ALLOW_IN_APP_OTP?.trim().toLowerCase() === 'true';
 }
 
 function getGoogleOAuthConfig() {
@@ -164,6 +168,7 @@ router.post('/otp/send', otpSendLimiter, async (req: Request, res: Response) => 
       );
     }
 
+    const allowInAppOtp = isRegisterInAppOtpEnabled();
     const mailOutcome = await sendOtpEmail({
       to: email,
       purpose: 'register',
@@ -172,6 +177,16 @@ router.post('/otp/send', otpSendLimiter, async (req: Request, res: Response) => 
     });
 
     if (!mailOutcome.ok) {
+      if (allowInAppOtp) {
+        return res.json({
+          success: true,
+          message: 'Your 6-digit verification code is ready below.',
+          inAppOtpMode: true,
+          inAppOtpCode: issued.code,
+          sandboxNotice:
+            'Email delivery is temporarily paused. Enter the verification code below to finish creating your account.',
+        });
+      }
       return sendApiError(
         res,
         502,
@@ -264,6 +279,7 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
+    const markEmailVerified = !(isRegisterInAppOtpEnabled() && selectMailProvider() === 'none');
     const user = await prisma.$transaction(
       async (tx) => {
         const created = await tx.user.create({
@@ -271,7 +287,7 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
             email,
             name,
             passwordHash,
-            emailVerified: new Date(),
+            emailVerified: markEmailVerified ? new Date() : null,
             role: 'USER',
             currency: 'MMK',
           },

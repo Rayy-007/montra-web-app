@@ -21,6 +21,8 @@ export interface SendOtpResponse {
   message: string;
   sandboxNotice?: string;
   devOtpCode?: string;
+  inAppOtpMode?: boolean;
+  inAppOtpCode?: string;
 }
 
 interface AuthContextType {
