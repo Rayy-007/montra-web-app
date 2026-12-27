@@ -16,6 +16,7 @@ import budgetRoutes from './modules/budgets/budget.routes';
 import insightRoutes from './modules/insights/insight.routes';
 import savingsRoutes from './modules/savings/savings.routes';
 import { sanitizePublicErrorMessage } from './lib/errors';
+import { isProductionEnvironment } from './lib/session';
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -34,7 +35,7 @@ const allowedOrigins = new Set<string>(
   [
     process.env.APP_URL,
     ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
-    ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000', 'http://127.0.0.1:3000'] : []),
+    ...(isProductionEnvironment() ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']),
   ]
     .map((o) => o?.trim().replace(/\/+$/, ''))
     .filter((o): o is string => Boolean(o))

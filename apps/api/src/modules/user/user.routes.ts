@@ -17,6 +17,7 @@ import {
 import { sendOtpEmail, sendPasswordSecurityAlert } from '../../lib/mailer';
 import {
   clearPasswordProofCookie,
+  isProductionEnvironment,
   issueSessionCookie,
   PWD_PROOF_COOKIE_NAME,
   readAndVerifyPasswordProofCookie,
@@ -225,7 +226,7 @@ router.post('/password/otp', otpSendLimiter, async (req: AuthRequest, res: Respo
       email,
       message: `A 6-digit verification code has been sent to ${email}.`,
       ...(mailOutcome.sandboxNotice ? { sandboxNotice: mailOutcome.sandboxNotice } : {}),
-      ...(mailOutcome.devOtpCode && process.env.NODE_ENV !== 'production'
+      ...(mailOutcome.devOtpCode && !isProductionEnvironment()
         ? { devOtpCode: mailOutcome.devOtpCode }
         : {}),
     });

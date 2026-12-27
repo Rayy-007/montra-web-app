@@ -8,6 +8,7 @@ import {
   clearOAuthStateCookie,
   clearSessionCookie,
   generatePkcePair,
+  isProductionEnvironment,
   issueSessionCookie,
   OAUTH_STATE_COOKIE_NAME,
   readAndVerifyOAuthStateCookie,
@@ -184,7 +185,7 @@ router.post('/otp/send', otpSendLimiter, async (req: Request, res: Response) => 
       success: true,
       message: `A 6-digit verification code has been sent to ${email}.`,
       ...(mailOutcome.sandboxNotice ? { sandboxNotice: mailOutcome.sandboxNotice } : {}),
-      ...(mailOutcome.devOtpCode && process.env.NODE_ENV !== 'production'
+      ...(mailOutcome.devOtpCode && !isProductionEnvironment()
         ? { devOtpCode: mailOutcome.devOtpCode }
         : {}),
     });
@@ -436,7 +437,7 @@ router.post('/forgot/send', otpSendLimiter, async (req: Request, res: Response) 
       message: `A 6-digit password reset code has been sent to ${email}.`,
       isGoogleOnly: !user.passwordHash,
       ...(mailOutcome.sandboxNotice ? { sandboxNotice: mailOutcome.sandboxNotice } : {}),
-      ...(mailOutcome.devOtpCode && process.env.NODE_ENV !== 'production'
+      ...(mailOutcome.devOtpCode && !isProductionEnvironment()
         ? { devOtpCode: mailOutcome.devOtpCode }
         : {}),
     });

@@ -76,7 +76,7 @@ const MOBILE_MORE_ITEMS = [
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, sessionUnavailable, retrySession } = useAuth();
   const { month, year, setMonth, setYear, refreshData, invalidateCache } = useFinance();
   const { resolvedTheme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -171,6 +171,41 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <main className="min-h-screen bg-white dark:bg-[#050714] flex flex-col">
         {children}
       </main>
+    );
+  }
+
+  if (sessionUnavailable) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-5 py-8 bg-[#F6F7FB] md:bg-white dark:bg-[#050714]">
+        <div className="w-full max-w-md bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-6 sm:p-8 text-center space-y-5">
+          <Logo size={52} className="mx-auto" />
+          <div className="space-y-2">
+            <h1 className="text-xl font-extrabold text-[#080E49] dark:text-white tracking-tight">
+              Server is waking up
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              We couldn&apos;t reach Montra right now. On free hosting this can happen briefly after
+              idle time — your session is safe and you haven&apos;t been logged out.
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => void retrySession()}
+              className="w-full py-3 px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full transition-colors flex items-center justify-center space-x-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Retry Connection</span>
+            </button>
+            <Link
+              href="/login"
+              className="block w-full py-2.5 px-4 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
+            >
+              Go to Sign In
+            </Link>
+          </div>
+        </div>
+      </div>
     );
   }
 
