@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
 import { computeMonthlyAccountsAndCoachMetrics } from '../../lib/monthlyBalances';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -127,8 +128,8 @@ const getMonthlyInsights = async (req: AuthRequest, res: Response) => {
         totalSavedThisMonth: monthlyComputation.totalSavedThisMonth,
       },
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to generate insights', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to generate insights');
   }
 };
 
@@ -350,8 +351,8 @@ router.get('/stats/month', async (req: AuthRequest, res: Response) => {
       categoryBreakdown,
       walletUsage,
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to generate monthly stats', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to generate monthly stats');
   }
 });
 
@@ -486,8 +487,8 @@ router.get('/stats/year', async (req: AuthRequest, res: Response) => {
       categoryBreakdown,
       walletUsage,
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to generate yearly stats', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to generate yearly stats');
   }
 });
 

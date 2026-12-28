@@ -12,7 +12,17 @@ neonConfig.webSocketConstructor = ws;
 
 const connectionString = process.env.DATABASE_URL;
 
-const pool = new Pool({ connectionString });
+if (!connectionString) {
+  console.warn('[Prisma] DATABASE_URL is not set. Database queries will fail until configured.');
+}
+
+// Tuned for free-tier 512MB RAM containers and Neon serverless pooler limits
+const pool = new Pool({
+  connectionString,
+  max: 5,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 15_000,
+});
 const adapter = new PrismaNeon(pool);
 
 const prisma = new PrismaClient({ adapter });

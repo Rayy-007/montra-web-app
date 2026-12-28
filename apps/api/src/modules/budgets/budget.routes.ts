@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -110,8 +111,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       },
       categories: categoryBudgets
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch budget', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch budget');
   }
 });
 
@@ -157,8 +158,8 @@ router.post('/items', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(item);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to set budget item', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to set budget item');
   }
 });
 
@@ -229,8 +230,8 @@ router.post('/custom', async (req: AuthRequest, res: Response) => {
       item,
       category
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create custom budget', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create custom budget');
   }
 });
 
@@ -253,8 +254,8 @@ router.delete('/items/:categoryId', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ message: 'Budget allocation removed successfully' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to remove budget item', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to remove budget item');
   }
 });
 

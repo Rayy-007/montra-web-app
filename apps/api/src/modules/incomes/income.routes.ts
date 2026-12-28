@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -60,8 +61,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       },
       items: formattedPlans
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch income plans', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch income plans');
   }
 });
 
@@ -88,8 +89,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.status(201).json(plan);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create income plan', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create income plan');
   }
 });
 
@@ -164,8 +165,8 @@ router.post('/:id/receive', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(result);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to record received income', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to record received income');
   }
 });
 
@@ -195,8 +196,8 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
 
     const plan = await prisma.incomePlan.findUnique({ where: { id } });
     res.json(plan);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to update income plan', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to update income plan');
   }
 });
 
@@ -215,8 +216,8 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ message: 'Income plan deleted successfully' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to delete income plan', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete income plan');
   }
 });
 

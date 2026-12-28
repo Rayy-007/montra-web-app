@@ -15,7 +15,8 @@ import incomeRoutes from './modules/incomes/income.routes';
 import budgetRoutes from './modules/budgets/budget.routes';
 import insightRoutes from './modules/insights/insight.routes';
 import savingsRoutes from './modules/savings/savings.routes';
-import { sanitizePublicErrorMessage } from './lib/errors';
+import prisma from './prisma';
+import { isDbUnreachableError, sanitizePublicErrorMessage } from './lib/errors';
 import { isProductionEnvironment } from './lib/session';
 
 const app = express();
@@ -62,6 +63,12 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
+// Never cache API health or authenticated financial responses on CDNs/proxies
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 // Root route
 app.get('/', (_req, res) => {
   res.json({
@@ -85,13 +92,37 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Health Check
+// Health Check (DB-free so uptime pingers keep the API warm without waking Neon)
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'Montra API Service',
     time: new Date().toISOString(),
   });
+});
+
+// Database Readiness Check (isolates Neon connectivity vs API sleep)
+app.get('/api/health/db', async (_req, res) => {
+  const startedAt = Date.now();
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: 'ok',
+      db: 'connected',
+      latencyMs: Date.now() - startedAt,
+      time: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[Health/DB] Check failed:', err);
+    const unreachable = isDbUnreachableError(err);
+    res.status(503).json({
+      status: 'error',
+      db: unreachable ? 'unreachable' : 'error',
+      errorCode: unreachable ? 'DB_UNREACHABLE' : 'INTERNAL_ERROR',
+      latencyMs: Date.now() - startedAt,
+      time: new Date().toISOString(),
+    });
+  }
 });
 
 // Register Modules

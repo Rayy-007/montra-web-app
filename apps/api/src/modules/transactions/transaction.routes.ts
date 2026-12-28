@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -55,8 +56,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(transactions);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch transactions', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch transactions');
   }
 });
 
@@ -132,8 +133,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.status(201).json(result);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create transaction', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create transaction');
   }
 });
 
@@ -247,8 +248,8 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(updated);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to update transaction', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to update transaction');
   }
 });
 
@@ -292,8 +293,8 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     });
 
     res.json({ message: 'Transaction deleted and account balance updated successfully' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to delete transaction', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete transaction');
   }
 });
 

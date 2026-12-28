@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -30,8 +31,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(categories);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch categories', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch categories');
   }
 });
 
@@ -55,8 +56,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.status(201).json(category);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create category', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create category');
   }
 });
 
@@ -81,8 +82,8 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
 
     const category = await prisma.category.findUnique({ where: { id } });
     res.json(category);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to update category', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to update category');
   }
 });
 
@@ -111,8 +112,8 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     ]);
 
     res.json({ message: 'Category deleted successfully' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to delete category', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete category');
   }
 });
 
