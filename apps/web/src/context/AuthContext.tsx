@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../lib/api';
 
 export interface User {
@@ -38,6 +38,7 @@ interface AuthContextType {
   sessionUnavailable: boolean;
   sessionIssue: SessionIssue | null;
   retryingSession: boolean;
+  nextRetryInSec: number | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
   sendRegisterOtp: (name: string, email: string) => Promise<SendOtpResponse>;
@@ -87,97 +88,150 @@ async function probeApiHealth(): Promise<boolean> {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const AUTO_RETRY_MAX = 4;
+const AUTO_RETRY_INTERVAL_SEC = 10;
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const [sessionIssue, setSessionIssue] = useState<SessionIssue | null>(null);
   const [retryingSession, setRetryingSession] = useState(false);
+  const [nextRetryInSec, setNextRetryInSec] = useState<number | null>(null);
 
-  const checkSessionWithRetry = useCallback(
-    async (isActive: () => boolean = () => true) => {
-      const retryDelays = [2000, 4000];
-      let lastInfo: ReturnType<typeof classifySessionError> | null = null;
+  const autoRetryCountRef = useRef(0);
+  const totalAttemptsRef = useRef(0);
+  const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const inFlightRef = useRef(false);
 
-      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
-        try {
-          const res = await api.get('/auth/me');
-          if (isActive()) {
-            setUser(res.data);
-            setSessionUnavailable(false);
-            setSessionIssue(null);
-            setLoading(false);
-            setRetryingSession(false);
-          }
-          return;
-        } catch (err: any) {
-          if (!isActive()) return;
+  const clearAutoRetryTimer = useCallback(() => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setNextRetryInSec(null);
+  }, []);
 
-          if (!isTransientSessionError(err)) {
-            // Definitive auth rejection (e.g., 401/403/404) — session truly ended
-            setUser(null);
-            setSessionUnavailable(false);
-            setSessionIssue(null);
-            setLoading(false);
-            setRetryingSession(false);
-            return;
-          }
+  const checkSessionOnce = useCallback(
+    async (isActive: () => boolean = () => true, requestTimeoutMs = 15000): Promise<'resolved' | 'waking'> => {
+      if (inFlightRef.current) return 'resolved';
+      inFlightRef.current = true;
+      totalAttemptsRef.current += 1;
+      const attemptNum = totalAttemptsRef.current;
 
-          const info = classifySessionError(err);
-          lastInfo = info;
+      try {
+        const res = await api.get('/auth/me', { timeout: requestTimeoutMs });
+        if (isActive()) {
+          clearAutoRetryTimer();
+          autoRetryCountRef.current = 0;
+          totalAttemptsRef.current = 0;
+          setUser(res.data);
+          setSessionUnavailable(false);
+          setSessionIssue(null);
+          setLoading(false);
+          setRetryingSession(false);
+        }
+        return 'resolved';
+      } catch (err: any) {
+        if (!isActive()) return 'resolved';
 
-          // Stop immediately on 429 or real 500 bugs instead of masking them as "waking up"
-          if (info.isRateLimited) {
-            setSessionIssue({
-              kind: 'rate_limited',
-              status: info.status,
-              errorCode: info.errorCode || 'RATE_LIMITED',
-              attempts: attempt + 1,
-            });
-            setSessionUnavailable(true);
-            setLoading(false);
-            setRetryingSession(false);
-            return;
-          }
+        if (!isTransientSessionError(err)) {
+          // Definitive auth rejection (e.g., 401/403/404) — session truly ended
+          clearAutoRetryTimer();
+          autoRetryCountRef.current = 0;
+          totalAttemptsRef.current = 0;
+          setUser(null);
+          setSessionUnavailable(false);
+          setSessionIssue(null);
+          setLoading(false);
+          setRetryingSession(false);
+          return 'resolved';
+        }
 
-          if (info.isHardServerError) {
-            setSessionIssue({
-              kind: 'server_error',
-              status: info.status,
-              errorCode: info.errorCode || 'INTERNAL_ERROR',
-              attempts: attempt + 1,
-            });
-            setSessionUnavailable(true);
-            setLoading(false);
-            setRetryingSession(false);
-            return;
-          }
+        const info = classifySessionError(err);
 
-          if (attempt < retryDelays.length) {
-            await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
-            continue;
-          }
-
-          // Distinguish API sleep/proxy timeout from Neon DB connectivity failure
-          const apiAlive = await probeApiHealth();
-          if (!isActive()) return;
-
+        // Stop immediately on 429 or real 500 bugs instead of masking them as "waking up"
+        if (info.isRateLimited) {
+          clearAutoRetryTimer();
           setSessionIssue({
-            kind: apiAlive ? 'waking_db' : 'waking_api',
-            status: lastInfo.status,
-            errorCode:
-              lastInfo.errorCode ||
-              (lastInfo.isTimeout ? 'TIMEOUT' : apiAlive ? 'DB_UNREACHABLE' : 'API_UNREACHABLE'),
-            attempts: retryDelays.length + 1,
+            kind: 'rate_limited',
+            status: info.status,
+            errorCode: info.errorCode || 'RATE_LIMITED',
+            attempts: attemptNum,
           });
           setSessionUnavailable(true);
           setLoading(false);
           setRetryingSession(false);
-          return;
+          return 'resolved';
         }
+
+        if (info.isHardServerError) {
+          clearAutoRetryTimer();
+          setSessionIssue({
+            kind: 'server_error',
+            status: info.status,
+            errorCode: info.errorCode || 'INTERNAL_ERROR',
+            attempts: attemptNum,
+          });
+          setSessionUnavailable(true);
+          setLoading(false);
+          setRetryingSession(false);
+          return 'resolved';
+        }
+
+        // Distinguish API sleep/proxy timeout from Neon DB connectivity failure
+        const apiAlive = await probeApiHealth();
+        if (!isActive()) return 'resolved';
+
+        setSessionIssue({
+          kind: apiAlive ? 'waking_db' : 'waking_api',
+          status: info.status,
+          errorCode:
+            info.errorCode ||
+            (info.isTimeout ? 'TIMEOUT' : apiAlive ? 'DB_UNREACHABLE' : 'API_UNREACHABLE'),
+          attempts: attemptNum,
+        });
+        setSessionUnavailable(true);
+        setLoading(false);
+        setRetryingSession(false);
+        return 'waking';
+      } finally {
+        inFlightRef.current = false;
       }
     },
-    []
+    [clearAutoRetryTimer]
+  );
+
+  const scheduleAutoRetry = useCallback(
+    (isActive: () => boolean = () => true) => {
+      clearAutoRetryTimer();
+      if (autoRetryCountRef.current >= AUTO_RETRY_MAX) {
+        return;
+      }
+      autoRetryCountRef.current += 1;
+      let remaining = AUTO_RETRY_INTERVAL_SEC;
+      setNextRetryInSec(remaining);
+
+      countdownTimerRef.current = setInterval(() => {
+        if (!isActive()) {
+          clearAutoRetryTimer();
+          return;
+        }
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearAutoRetryTimer();
+          setRetryingSession(true);
+          void checkSessionOnce(isActive, 20000).then((outcome) => {
+            if (isActive() && outcome === 'waking') {
+              scheduleAutoRetry(isActive);
+            }
+          });
+          return;
+        }
+        setNextRetryInSec(remaining);
+      }, 1000);
+    },
+    [checkSessionOnce, clearAutoRetryTimer]
   );
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
@@ -198,9 +252,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const retrySession = useCallback(async () => {
+    clearAutoRetryTimer();
+    autoRetryCountRef.current = 0;
     setRetryingSession(true);
-    await checkSessionWithRetry();
-  }, [checkSessionWithRetry]);
+    const outcome = await checkSessionOnce(() => true, 25000);
+    if (outcome === 'waking') {
+      scheduleAutoRetry(() => true);
+    }
+  }, [checkSessionOnce, clearAutoRetryTimer, scheduleAutoRetry]);
 
   useEffect(() => {
     // Clean up any legacy localStorage keys from the pre-cookie JWT implementation
@@ -212,12 +271,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let active = true;
-    void checkSessionWithRetry(() => active);
+    // Show wake-up feedback quickly on cold start instead of spinning blindly for 90s+
+    void checkSessionOnce(() => active, 15000).then((outcome) => {
+      if (active && outcome === 'waking') {
+        scheduleAutoRetry(() => active);
+      }
+    });
 
     return () => {
       active = false;
+      clearAutoRetryTimer();
     };
-  }, [checkSessionWithRetry]);
+  }, [checkSessionOnce, clearAutoRetryTimer, scheduleAutoRetry]);
 
   const login = async (email: string, password: string): Promise<User> => {
     const res = await api.post('/auth/login', { email, password });
@@ -267,6 +332,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sessionUnavailable,
         sessionIssue,
         retryingSession,
+        nextRetryInSec,
         isAuthenticated: Boolean(user),
         login,
         sendRegisterOtp,

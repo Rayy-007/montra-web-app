@@ -53,10 +53,10 @@ export async function computeMonthlyAccountsAndCoachMetrics(
       where: { userId },
       orderBy: { createdAt: 'asc' },
     }),
-    prisma.$queryRawUnsafe<Array<{ accountId: string; month: number; year: number; balance: any }>>(
-      `SELECT "accountId", "month", "year", "balance" FROM "AccountMonthlyBalance" WHERE "userId" = $1`,
-      userId
-    ).catch(() => []),
+    prisma.accountMonthlyBalance.findMany({
+      where: { userId },
+      select: { accountId: true, month: true, year: true, balance: true },
+    }),
     prisma.transaction.findMany({
       where: {
         userId,

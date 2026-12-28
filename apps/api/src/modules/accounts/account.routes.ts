@@ -81,12 +81,19 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 
     // Record initial balance for the current active month
     if (parsed.data.balance > 0) {
-      await prisma.$executeRawUnsafe(`
-        INSERT INTO "AccountMonthlyBalance" ("id", "userId", "accountId", "month", "year", "balance", "updatedAt")
-        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, NOW())
-        ON CONFLICT ("accountId", "month", "year") DO UPDATE
-        SET "balance" = EXCLUDED."balance", "updatedAt" = NOW()
-      `, userId, account.id, month, year, parsed.data.balance).catch(() => {});
+      await prisma.accountMonthlyBalance.upsert({
+        where: {
+          accountId_month_year: { accountId: account.id, month, year },
+        },
+        update: { balance: parsed.data.balance },
+        create: {
+          userId,
+          accountId: account.id,
+          month,
+          year,
+          balance: parsed.data.balance,
+        },
+      });
     }
 
     res.status(201).json(account);
@@ -119,13 +126,18 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
       const month = parseInt(String(req.body.month || req.query.month || new Date().getMonth() + 1), 10);
       const year = parseInt(String(req.body.year || req.query.year || new Date().getFullYear()), 10);
 
-      await prisma.$executeRawUnsafe(`
-        INSERT INTO "AccountMonthlyBalance" ("id", "userId", "accountId", "month", "year", "balance", "updatedAt")
-        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, NOW())
-        ON CONFLICT ("accountId", "month", "year") DO UPDATE
-        SET "balance" = EXCLUDED."balance", "updatedAt" = NOW()
-      `, userId, id, month, year, parsed.data.balance).catch((err) => {
-        console.error('Failed to update monthly balance:', err);
+      await prisma.accountMonthlyBalance.upsert({
+        where: {
+          accountId_month_year: { accountId: id, month, year },
+        },
+        update: { balance: parsed.data.balance },
+        create: {
+          userId,
+          accountId: id,
+          month,
+          year,
+          balance: parsed.data.balance,
+        },
       });
     }
 
@@ -150,18 +162,18 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Account not found' });
     }
 
-    // Clean up monthly balances and transactions for this account first
-    await prisma.$executeRawUnsafe(`
-      DELETE FROM "AccountMonthlyBalance" WHERE "accountId" = $1
-    `, id).catch(() => {});
-
-    await prisma.transaction.deleteMany({
-      where: { OR: [{ accountId: id }, { toAccountId: id }], userId },
-    });
-
-    await prisma.account.delete({
-      where: { id },
-    });
+    // Clean up monthly balances, transactions, and account atomically
+    await prisma.$transaction([
+      prisma.accountMonthlyBalance.deleteMany({
+        where: { accountId: id, userId },
+      }),
+      prisma.transaction.deleteMany({
+        where: { OR: [{ accountId: id }, { toAccountId: id }], userId },
+      }),
+      prisma.account.delete({
+        where: { id },
+      }),
+    ]);
 
     res.json({ message: 'Account deleted successfully' });
   } catch (error) {
@@ -176,14 +188,25 @@ router.post('/reset', async (req: AuthRequest, res: Response) => {
     const month = parseInt(String(req.query.month || req.body.month || new Date().getMonth() + 1), 10);
     const year = parseInt(String(req.query.year || req.body.year || new Date().getFullYear()), 10);
 
-    const accounts = await prisma.account.findMany({ where: { userId } });
-    for (const acc of accounts) {
-      await prisma.$executeRawUnsafe(`
-        INSERT INTO "AccountMonthlyBalance" ("id", "userId", "accountId", "month", "year", "balance", "updatedAt")
-        VALUES (gen_random_uuid(), $1, $2, $3, $4, 0, NOW())
-        ON CONFLICT ("accountId", "month", "year") DO UPDATE
-        SET "balance" = 0, "updatedAt" = NOW()
-      `, userId, acc.id, month, year).catch(() => {});
+    const accounts = await prisma.account.findMany({ where: { userId }, select: { id: true } });
+    if (accounts.length > 0) {
+      await prisma.$transaction(
+        accounts.map((acc) =>
+          prisma.accountMonthlyBalance.upsert({
+            where: {
+              accountId_month_year: { accountId: acc.id, month, year },
+            },
+            update: { balance: 0 },
+            create: {
+              userId,
+              accountId: acc.id,
+              month,
+              year,
+              balance: 0,
+            },
+          })
+        )
+      );
     }
 
     res.json({ message: `All wallet balances for ${month}/${year} reset to 0` });
@@ -205,12 +228,19 @@ router.post('/:id/reset', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Account not found' });
     }
 
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO "AccountMonthlyBalance" ("id", "userId", "accountId", "month", "year", "balance", "updatedAt")
-      VALUES (gen_random_uuid(), $1, $2, $3, $4, 0, NOW())
-      ON CONFLICT ("accountId", "month", "year") DO UPDATE
-      SET "balance" = 0, "updatedAt" = NOW()
-    `, userId, id, month, year);
+    await prisma.accountMonthlyBalance.upsert({
+      where: {
+        accountId_month_year: { accountId: id, month, year },
+      },
+      update: { balance: 0 },
+      create: {
+        userId,
+        accountId: id,
+        month,
+        year,
+        balance: 0,
+      },
+    });
 
     res.json({ message: `Account balance for ${month}/${year} reset to 0` });
   } catch (error) {

@@ -60,10 +60,11 @@ model User {
   transactions       Transaction[]
   budgets            Budget[]
   incomePlans        IncomePlan[]
-  savingsGoals       SavingsGoal[]
-  savingsAllocations SavingsAllocation[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  savingsGoals          SavingsGoal[]
+  savingsAllocations    SavingsAllocation[]
+  accountMonthlyBalances AccountMonthlyBalance[]
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
 }
 
 model OAuthAccount {
@@ -109,9 +110,26 @@ model Account {
   transactions       Transaction[]       @relation("TransactionAccount")
   transfersIn        Transaction[]       @relation("TransferDestination")
   savingsAllocations SavingsAllocation[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  monthlyBalances    AccountMonthlyBalance[]
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
 
+  @@index([userId])
+}
+
+model AccountMonthlyBalance {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  month     Int
+  year      Int
+  balance   Decimal  @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([accountId, month, year])
   @@index([userId])
 }
 

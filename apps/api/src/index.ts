@@ -63,6 +63,12 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
+// Never cache API health or authenticated financial responses on CDNs/proxies
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
 // Root route
 app.get('/', (_req, res) => {
   res.json({

@@ -76,7 +76,7 @@ const MOBILE_MORE_ITEMS = [
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
-  const { user, logout, sessionUnavailable, sessionIssue, retryingSession, retrySession } = useAuth();
+  const { user, logout, sessionUnavailable, sessionIssue, retryingSession, nextRetryInSec, retrySession } = useAuth();
   const { month, year, setMonth, setYear, refreshData, invalidateCache } = useFinance();
   const { resolvedTheme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -213,10 +213,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {desc}
             </p>
             {diagParts.length > 0 && (
-              <div className="pt-1">
+              <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
                 <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400 border border-[#E7E9F2] dark:border-[#1C2242]">
                   {diagParts.join(' · ')}
                 </span>
+                {nextRetryInSec !== null && !retryingSession && (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#1C2242]">
+                    Auto-retry in {nextRetryInSec}s
+                  </span>
+                )}
               </div>
             )}
           </div>
