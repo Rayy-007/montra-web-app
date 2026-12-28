@@ -3,6 +3,7 @@ import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
 import { computeMonthlyAccountsAndCoachMetrics } from '../../lib/monthlyBalances';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -33,8 +34,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     });
 
     res.json(accounts);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch accounts', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch accounts');
   }
 });
 
@@ -47,8 +48,8 @@ router.get('/monthly', async (req: AuthRequest, res: Response) => {
 
     const { accounts } = await computeMonthlyAccountsAndCoachMetrics(userId, month, year);
     res.json(accounts);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch monthly account data', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to fetch monthly account data');
   }
 });
 
@@ -89,8 +90,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     }
 
     res.status(201).json(account);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create account', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create account');
   }
 });
 
@@ -130,8 +131,8 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
 
     const account = await prisma.account.findUnique({ where: { id } });
     res.json(account);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to update account', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to update account');
   }
 });
 
@@ -163,9 +164,8 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
     });
 
     res.json({ message: 'Account deleted successfully' });
-  } catch (error: any) {
-    console.error('Error deleting account:', error);
-    res.status(500).json({ message: 'Failed to delete account', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete account');
   }
 });
 
@@ -187,8 +187,8 @@ router.post('/reset', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ message: `All wallet balances for ${month}/${year} reset to 0` });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to reset account balances', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to reset account balances');
   }
 });
 
@@ -200,6 +200,11 @@ router.post('/:id/reset', async (req: AuthRequest, res: Response) => {
     const month = parseInt(String(req.query.month || req.body.month || new Date().getMonth() + 1), 10);
     const year = parseInt(String(req.query.year || req.body.year || new Date().getFullYear()), 10);
 
+    const account = await prisma.account.findFirst({ where: { id, userId }, select: { id: true } });
+    if (!account) {
+      return res.status(404).json({ message: 'Account not found' });
+    }
+
     await prisma.$executeRawUnsafe(`
       INSERT INTO "AccountMonthlyBalance" ("id", "userId", "accountId", "month", "year", "balance", "updatedAt")
       VALUES (gen_random_uuid(), $1, $2, $3, $4, 0, NOW())
@@ -208,8 +213,8 @@ router.post('/:id/reset', async (req: AuthRequest, res: Response) => {
     `, userId, id, month, year);
 
     res.json({ message: `Account balance for ${month}/${year} reset to 0` });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to reset account balance', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to reset account balance');
   }
 });
 

@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../prisma';
 import { authenticateJwt, AuthRequest } from '../../middleware/auth';
+import { handleRouteError } from '../../lib/errors';
 
 const router = Router();
 router.use(authenticateJwt);
@@ -154,8 +155,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         role: acc.role,
       })),
     });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to load savings goals', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to load savings goals');
   }
 });
 
@@ -179,8 +180,8 @@ router.post('/goals', async (req: AuthRequest, res: Response) => {
     });
 
     res.status(201).json(goal);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to create savings goal', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to create savings goal');
   }
 });
 
@@ -210,8 +211,8 @@ router.put('/goals/:id', async (req: AuthRequest, res: Response) => {
 
     const goal = await prisma.savingsGoal.findUnique({ where: { id } });
     res.json(goal);
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to update savings goal', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to update savings goal');
   }
 });
 
@@ -230,8 +231,8 @@ router.delete('/goals/:id', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ message: 'Savings goal deleted cleanly (wallet balances unchanged)' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to delete savings goal', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete savings goal');
   }
 });
 
@@ -318,8 +319,8 @@ router.post('/allocate', async (req: AuthRequest, res: Response) => {
     });
 
     res.status(201).json({ allocation });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to save allocation', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to save allocation');
   }
 });
 
@@ -337,8 +338,8 @@ router.delete('/allocations/:id', async (req: AuthRequest, res: Response) => {
     }
 
     res.json({ message: 'Allocation entry deleted' });
-  } catch (error: any) {
-    res.status(500).json({ message: 'Failed to delete allocation entry', error: error.message });
+  } catch (error) {
+    return handleRouteError(res, error, 'Failed to delete allocation entry');
   }
 });
 

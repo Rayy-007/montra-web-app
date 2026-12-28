@@ -25,10 +25,19 @@ export interface SendOtpResponse {
   inAppOtpCode?: string;
 }
 
+export interface SessionIssue {
+  kind: 'waking_api' | 'waking_db' | 'rate_limited' | 'server_error';
+  status?: number;
+  errorCode?: string;
+  attempts: number;
+}
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   sessionUnavailable: boolean;
+  sessionIssue: SessionIssue | null;
+  retryingSession: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
   sendRegisterOtp: (name: string, email: string) => Promise<SendOtpResponse>;
@@ -51,23 +60,54 @@ function isTransientSessionError(err: any): boolean {
   return status >= 500 || status === 429;
 }
 
+function classifySessionError(err: any): {
+  status?: number;
+  errorCode?: string;
+  isTimeout: boolean;
+  isHardServerError: boolean;
+  isRateLimited: boolean;
+} {
+  const status = typeof err?.response?.status === 'number' ? err.response.status : undefined;
+  const rawCode = err?.response?.data?.errorCode;
+  const errorCode = typeof rawCode === 'string' && rawCode.trim() ? rawCode.trim() : undefined;
+  const isTimeout = err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT' || status === 504;
+  const isRateLimited = status === 429;
+  const isHardServerError = status === 500 && errorCode !== 'DB_UNREACHABLE';
+  return { status, errorCode, isTimeout, isHardServerError, isRateLimited };
+}
+
+async function probeApiHealth(): Promise<boolean> {
+  try {
+    const res = await api.get('/health', { timeout: 10000 });
+    return res.status >= 200 && res.status < 300;
+  } catch {
+    return false;
+  }
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
+  const [sessionIssue, setSessionIssue] = useState<SessionIssue | null>(null);
+  const [retryingSession, setRetryingSession] = useState(false);
 
   const checkSessionWithRetry = useCallback(
     async (isActive: () => boolean = () => true) => {
       const retryDelays = [2000, 4000];
+      let lastInfo: ReturnType<typeof classifySessionError> | null = null;
+
       for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
         try {
           const res = await api.get('/auth/me');
           if (isActive()) {
             setUser(res.data);
             setSessionUnavailable(false);
+            setSessionIssue(null);
             setLoading(false);
+            setRetryingSession(false);
           }
           return;
         } catch (err: any) {
@@ -77,7 +117,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Definitive auth rejection (e.g., 401/403/404) — session truly ended
             setUser(null);
             setSessionUnavailable(false);
+            setSessionIssue(null);
             setLoading(false);
+            setRetryingSession(false);
+            return;
+          }
+
+          const info = classifySessionError(err);
+          lastInfo = info;
+
+          // Stop immediately on 429 or real 500 bugs instead of masking them as "waking up"
+          if (info.isRateLimited) {
+            setSessionIssue({
+              kind: 'rate_limited',
+              status: info.status,
+              errorCode: info.errorCode || 'RATE_LIMITED',
+              attempts: attempt + 1,
+            });
+            setSessionUnavailable(true);
+            setLoading(false);
+            setRetryingSession(false);
+            return;
+          }
+
+          if (info.isHardServerError) {
+            setSessionIssue({
+              kind: 'server_error',
+              status: info.status,
+              errorCode: info.errorCode || 'INTERNAL_ERROR',
+              attempts: attempt + 1,
+            });
+            setSessionUnavailable(true);
+            setLoading(false);
+            setRetryingSession(false);
             return;
           }
 
@@ -86,9 +158,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             continue;
           }
 
-          // Server/DB is still waking up or unreachable — don't falsely log the user out
+          // Distinguish API sleep/proxy timeout from Neon DB connectivity failure
+          const apiAlive = await probeApiHealth();
+          if (!isActive()) return;
+
+          setSessionIssue({
+            kind: apiAlive ? 'waking_db' : 'waking_api',
+            status: lastInfo.status,
+            errorCode:
+              lastInfo.errorCode ||
+              (lastInfo.isTimeout ? 'TIMEOUT' : apiAlive ? 'DB_UNREACHABLE' : 'API_UNREACHABLE'),
+            attempts: retryDelays.length + 1,
+          });
           setSessionUnavailable(true);
           setLoading(false);
+          setRetryingSession(false);
           return;
         }
       }
@@ -101,19 +185,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await api.get('/auth/me');
       setUser(res.data);
       setSessionUnavailable(false);
+      setSessionIssue(null);
       return res.data as User;
     } catch (err: any) {
       if (!isTransientSessionError(err)) {
         setUser(null);
         setSessionUnavailable(false);
+        setSessionIssue(null);
       }
       return null;
     }
   }, []);
 
   const retrySession = useCallback(async () => {
-    setLoading(true);
-    setSessionUnavailable(false);
+    setRetryingSession(true);
     await checkSessionWithRetry();
   }, [checkSessionWithRetry]);
 
@@ -139,6 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const receivedUser = res.data.user as User;
     setUser(receivedUser);
     setSessionUnavailable(false);
+    setSessionIssue(null);
     return receivedUser;
   };
 
@@ -157,6 +243,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const receivedUser = res.data.user as User;
     setUser(receivedUser);
     setSessionUnavailable(false);
+    setSessionIssue(null);
     return receivedUser;
   };
 
@@ -168,6 +255,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setUser(null);
     setSessionUnavailable(false);
+    setSessionIssue(null);
     window.location.href = '/login';
   };
 
@@ -177,6 +265,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         sessionUnavailable,
+        sessionIssue,
+        retryingSession,
         isAuthenticated: Boolean(user),
         login,
         sendRegisterOtp,

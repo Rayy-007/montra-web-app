@@ -111,6 +111,8 @@ model Account {
   savingsAllocations SavingsAllocation[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+
+  @@index([userId])
 }
 
 model Category {
@@ -125,6 +127,8 @@ model Category {
   budgetItems  BudgetItem[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+
+  @@index([userId, type])
 }
 
 model Transaction {
@@ -145,6 +149,12 @@ model Transaction {
   incomePlanId String?         // Linked if derived from an expected income plan
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
+
+  @@index([userId, date])
+  @@index([userId, type, date])
+  @@index([accountId])
+  @@index([toAccountId])
+  @@index([categoryId])
 }
 
 model SavingsGoal {
@@ -158,6 +168,8 @@ model SavingsGoal {
   allocations  SavingsAllocation[]
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
+
+  @@index([userId])
 }
 
 model SavingsAllocation {
@@ -172,6 +184,10 @@ model SavingsAllocation {
   note      String?
   date      DateTime    @default(now())
   createdAt DateTime    @default(now())
+
+  @@index([userId, date])
+  @@index([goalId])
+  @@index([accountId])
 }
 
 model Budget {
@@ -216,4 +232,6 @@ model IncomePlan {
   description    String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+
+  @@index([userId, year, month])
 }

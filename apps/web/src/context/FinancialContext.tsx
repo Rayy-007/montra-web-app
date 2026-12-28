@@ -153,7 +153,6 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const calls: Promise<any>[] = [
         api.get(`/insights/month?month=${month}&year=${year}`),
-        api.get(`/accounts/monthly?month=${month}&year=${year}`)
       ];
 
       // Only fetch categories if not loaded yet
@@ -164,14 +163,17 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const results = await Promise.all(calls);
       const insightsRes = results[0];
-      const monthlyAccountsRes = results[1];
+      // Reuse accounts from /insights/month to avoid running the full balance scan twice
+      const monthAccounts = Array.isArray(insightsRes.data?.accounts)
+        ? insightsRes.data.accounts
+        : [];
 
       setInsights(insightsRes.data);
-      setAccounts(monthlyAccountsRes.data);
-      setMonthlyAccounts(monthlyAccountsRes.data);
+      setAccounts(monthAccounts);
+      setMonthlyAccounts(monthAccounts);
 
-      if (shouldFetchCategories && results[2]) {
-        setCategories(results[2].data);
+      if (shouldFetchCategories && results[1]) {
+        setCategories(results[1].data);
       }
     } catch (error) {
       console.error('Failed to load financial data:', error);
