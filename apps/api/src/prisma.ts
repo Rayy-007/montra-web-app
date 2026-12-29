@@ -23,6 +23,12 @@ const pool = new Pool({
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 15_000,
 });
+
+// Prevent unhandled WebSocket errors from crashing Node when Neon suspends idle sockets
+pool.on('error', (err) => {
+  console.error('[Prisma/Neon Pool] Idle client error:', err?.message || err);
+});
+
 const adapter = new PrismaNeon(pool);
 
 const prisma = new PrismaClient({ adapter });

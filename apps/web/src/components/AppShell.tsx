@@ -41,6 +41,7 @@ import { MonthlySummaryModal } from './MonthlySummaryModal';
 import { AddExpenseModal } from './AddExpenseModal';
 import { AddIncomeModal } from './AddIncomeModal';
 import { TransferModal } from './TransferModal';
+import { ServerWakeupScreen } from './ServerWakeupScreen';
 
 interface NavItem {
   label: string;
@@ -76,7 +77,18 @@ const MOBILE_MORE_ITEMS = [
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
-  const { user, logout, sessionUnavailable, sessionIssue, retryingSession, nextRetryInSec, retrySession } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    checkingElapsedSec,
+    logout,
+    sessionUnavailable,
+    sessionIssue,
+    retryingSession,
+    nextRetryInSec,
+    cooldownActive,
+    retrySession,
+  } = useAuth();
   const { month, year, setMonth, setYear, refreshData, invalidateCache } = useFinance();
   const { resolvedTheme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -174,76 +186,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   }
 
-  if (sessionUnavailable) {
-    const copyByKind = {
-      waking_api: {
-        title: 'Server is waking up',
-        desc: "We couldn't reach Montra's API right now. On free hosting this can happen after idle time — your session is safe and you haven't been logged out.",
-      },
-      waking_db: {
-        title: 'Database is connecting',
-        desc: "Montra's API is awake, but the database isn't responding yet. Wait a moment and retry — your session is safe.",
-      },
-      rate_limited: {
-        title: 'Too many requests',
-        desc: 'Please wait a short moment before trying to connect again. Your session is safe.',
-      },
-      server_error: {
-        title: 'Connection error',
-        desc: 'The server responded with an unexpected error while checking your session. Please try again in a moment.',
-      },
-    } as const;
-
-    const issue = sessionIssue ?? { kind: 'waking_api' as const, attempts: 1 };
-    const { title, desc } = copyByKind[issue.kind];
-    const diagParts = [
-      issue.status ? `HTTP ${issue.status}` : null,
-      issue.errorCode || null,
-    ].filter(Boolean);
-
+  // Wait 3s before showing the wake-up mascot so warm loads (~230ms) never flash it
+  if (sessionUnavailable || (authLoading && checkingElapsedSec >= 3)) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-5 py-8 bg-[#F6F7FB] md:bg-white dark:bg-[#050714]">
-        <div className="w-full max-w-md bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] p-6 sm:p-8 text-center space-y-5">
-          <Logo size={52} className="mx-auto" />
-          <div className="space-y-2">
-            <h1 className="text-xl font-extrabold text-[#080E49] dark:text-white tracking-tight">
-              {title}
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              {desc}
-            </p>
-            {diagParts.length > 0 && (
-              <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400 border border-[#E7E9F2] dark:border-[#1C2242]">
-                  {diagParts.join(' · ')}
-                </span>
-                {nextRetryInSec !== null && !retryingSession && (
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#1C2242]">
-                    Auto-retry in {nextRetryInSec}s
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="space-y-2.5 pt-1">
-            <button
-              type="button"
-              disabled={retryingSession}
-              onClick={() => void retrySession()}
-              className="w-full py-3 px-4 bg-[#080E49] hover:bg-[#10185F] disabled:opacity-70 disabled:cursor-not-allowed dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full transition-colors flex items-center justify-center space-x-2"
-            >
-              <RotateCcw className={`w-4 h-4 ${retryingSession ? 'animate-spin' : ''}`} />
-              <span>{retryingSession ? 'Checking Connection...' : 'Retry Connection'}</span>
-            </button>
-            <Link
-              href="/login"
-              className="block w-full py-2.5 px-4 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
-            >
-              Go to Sign In
-            </Link>
-          </div>
-        </div>
-      </div>
+      <ServerWakeupScreen
+        mode={sessionUnavailable ? 'unavailable' : 'checking'}
+        issue={sessionIssue}
+        elapsedSec={checkingElapsedSec}
+        retrying={retryingSession}
+        nextRetryInSec={nextRetryInSec}
+        cooldownActive={cooldownActive}
+        onRetry={() => void retrySession()}
+      />
     );
   }
 
