@@ -85,8 +85,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     sessionUnavailable,
     sessionIssue,
     retryingSession,
-    nextRetryInSec,
-    cooldownActive,
     retrySession,
   } = useAuth();
   const { month, year, setMonth, setYear, refreshData, invalidateCache } = useFinance();
@@ -186,16 +184,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   }
 
-  // Wait 3s before showing the wake-up mascot so warm loads (~230ms) never flash it
-  if (sessionUnavailable || (authLoading && checkingElapsedSec >= 3)) {
+  // Wait 3s before showing the wake-up mascot so warm loads (~230ms) never flash it.
+  // While auto-retrying or after "Try again", stay calmly in checking mode.
+  if (sessionUnavailable || retryingSession || (authLoading && checkingElapsedSec >= 3)) {
     return (
       <ServerWakeupScreen
         mode={sessionUnavailable ? 'unavailable' : 'checking'}
         issue={sessionIssue}
         elapsedSec={checkingElapsedSec}
-        retrying={retryingSession}
-        nextRetryInSec={nextRetryInSec}
-        cooldownActive={cooldownActive}
         onRetry={() => void retrySession()}
       />
     );

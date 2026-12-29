@@ -15,6 +15,9 @@ export const PRESET_AVATARS: PresetAvatarDef[] = [
   { id: 'sunny-bob', label: 'Sunny', bg: '#B45309', accent: '#FDE68A', secondary: '#FEF3C7' },
   { id: 'astro-explorer', label: 'Explorer', bg: '#6D28D9', accent: '#C4B5FD', secondary: '#EDE9FE' },
   { id: 'shiba-buddy', label: 'Shiba Pal', bg: '#27348B', accent: '#F59E0B', secondary: '#FEF3C7' },
+  { id: 'panda-cozy', label: 'Panda', bg: '#475569', accent: '#5EEAD4', secondary: '#F8FAFC' },
+  { id: 'chef-toque', label: 'Chef', bg: '#BE123C', accent: '#FDE68A', secondary: '#FFFFFF' },
+  { id: 'frog-hat', label: 'Froggy', bg: '#047857', accent: '#A7F3D0', secondary: '#ECFDF5' },
 ];
 
 const LEGACY_AVATAR_MAP: Record<string, string> = {

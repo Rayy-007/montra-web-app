@@ -52,12 +52,33 @@ interface AccountState {
 }
 
 type ActiveModal = 'avatar' | 'name' | 'currency' | 'connections' | null;
+type AvatarDraft =
+  | { mode: 'vector'; avatarId: string }
+  | { mode: 'google' }
+  | { mode: 'reset' };
+
+function getAvatarDraftFromImage(
+  image: string | null | undefined,
+  googleImage: string | null | undefined
+): AvatarDraft {
+  const presetId = parsePresetAvatarId(image);
+  if (presetId) {
+    return { mode: 'vector', avatarId: presetId };
+  }
+  if (image && googleImage && image === googleImage) {
+    return { mode: 'google' };
+  }
+  if (!image) {
+    return { mode: 'reset' };
+  }
+  return { mode: 'google' };
+}
 
 export default function ProfilePage() {
   const router = useRouter();
   const { user, loading: authLoading, refreshUser, logout } = useAuth();
   const { month, year } = useFinance();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { resolvedTheme, autoTheme, setAutoTheme, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
   const [account, setAccount] = useState<AccountState | null>(null);
@@ -76,6 +97,8 @@ export default function ProfilePage() {
   const [savingCurrencyCode, setSavingCurrencyCode] = useState<string | null>(null);
 
   // Avatar state
+  const [avatarDraft, setAvatarDraft] = useState<AvatarDraft>({ mode: 'reset' });
+  const [googleTileError, setGoogleTileError] = useState(false);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarErrorCode, setAvatarErrorCode] = useState<string | undefined>(undefined);
@@ -171,14 +194,28 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAvatarUpdate = async (
-    payload: { mode: 'vector'; avatarId: string } | { mode: 'google' } | { mode: 'reset' }
-  ) => {
+  const openAvatarModal = () => {
+    if (!account) return;
+    setAvatarError(null);
+    setAvatarErrorCode(undefined);
+    setGoogleTileError(false);
+    setAvatarDraft(getAvatarDraftFromImage(account.image, account.googleImage));
+    setActiveModal('avatar');
+  };
+
+  const handleSaveAvatar = async () => {
+    if (!account) return;
+    if (avatarDraft.mode === 'google' && !account.googleImage) {
+      setAvatarError('Link your Google account first to use your Google photo.');
+      setAvatarErrorCode('GOOGLE_PHOTO_NEEDS_SYNC');
+      return;
+    }
+
     setAvatarError(null);
     setAvatarErrorCode(undefined);
     setSavingAvatar(true);
     try {
-      const res = await api.patch('/user/avatar', payload);
+      const res = await api.patch('/user/avatar', avatarDraft);
       setAccount((prev) =>
         prev
           ? {
@@ -190,13 +227,14 @@ export default function ProfilePage() {
       );
       await refreshUser();
       showToast(
-        payload.mode === 'reset'
-          ? 'Avatar reset to initials'
-          : payload.mode === 'google'
-          ? 'Google photo applied'
-          : 'Character avatar updated',
+        avatarDraft.mode === 'reset'
+          ? 'Avatar reset to default'
+          : avatarDraft.mode === 'google'
+          ? 'Google photo saved'
+          : 'Avatar updated',
         'success'
       );
+      setActiveModal(null);
     } catch (err: any) {
       const parsed = extractApiError(err, 'Could not update avatar.');
       setAvatarError(parsed.message);
@@ -243,8 +281,23 @@ export default function ProfilePage() {
     );
   }
 
-  const activePresetId = parsePresetAvatarId(account.image);
-  const isGooglePhotoActive = Boolean(account.googleImage && account.image === account.googleImage);
+  const isDraftUnlinkedGoogle = avatarDraft.mode === 'google' && !account.googleImage;
+  const draftImageValue =
+    avatarDraft.mode === 'vector'
+      ? `avatar:${avatarDraft.avatarId}`
+      : avatarDraft.mode === 'google'
+      ? account.googleImage ?? null
+      : null;
+  const hasAvatarChanges =
+    !isDraftUnlinkedGoogle && draftImageValue !== (account.image ?? null);
+  const previewLabel =
+    avatarDraft.mode === 'vector'
+      ? PRESET_AVATARS.find((p) => p.id === avatarDraft.avatarId)?.label || 'Character'
+      : avatarDraft.mode === 'google'
+      ? account.googleImage
+        ? 'Google Photo'
+        : 'Google Photo (not linked)'
+      : 'Default';
   const memberSince = new Date(account.createdAt).toLocaleDateString('en-US', {
     month: 'short',
     year: 'numeric',
@@ -396,11 +449,8 @@ export default function ProfilePage() {
             {/* Avatar with Accent Gradient Ring */}
             <button
               type="button"
-              onClick={() => {
-                setAvatarError(null);
-                setActiveModal('avatar');
-              }}
-              aria-label="Change character avatar"
+              onClick={openAvatarModal}
+              aria-label="Change avatar"
               className="relative group focus:outline-none"
             >
               <div className="p-[3px] rounded-full bg-gradient-to-tr from-[#3B49DF] via-[#8D9AFA] to-[#2DD4BF] shadow-sm group-hover:scale-[1.03] transition-transform">
@@ -571,28 +621,60 @@ export default function ProfilePage() {
               </div>
             </button>
 
-            {/* Row 5: Appearance (Quick Theme Toggle) */}
-            <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-[#F6F7FB] dark:bg-[#141936]">
-              <div className="flex items-center space-x-3 min-w-0">
-                <span className="w-9 h-9 rounded-full bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0">
-                  {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#080E49] dark:text-white">
-                    Appearance
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {isDark ? 'Midnight Dark' : 'Minimal Light'}
+            {/* Row 5: Appearance & Auto Theme Switch */}
+            <div className="rounded-2xl bg-[#F6F7FB] dark:bg-[#141936] px-3.5 py-3 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center space-x-3 min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-white dark:bg-[#0B0F26] border border-[#E7E9F2] dark:border-[#1C2242] flex items-center justify-center text-[#080E49] dark:text-[#8D9AFA] flex-shrink-0">
+                    {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[#080E49] dark:text-white">
+                      Appearance
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {isDark ? 'Midnight Dark' : 'Minimal Light'}
+                      {autoTheme ? ' · Auto' : ''}
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-[#0B0F26] text-[#080E49] dark:text-slate-100 border border-[#E7E9F2] dark:border-[#242B52] hover:border-[#080E49]/40 transition-colors whitespace-nowrap"
+                >
+                  {isDark ? 'Use Light' : 'Use Dark'}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-[#0B0F26] text-[#080E49] dark:text-slate-100 border border-[#E7E9F2] dark:border-[#242B52] hover:border-[#080E49]/40 transition-colors whitespace-nowrap"
-              >
-                {isDark ? 'Use Light' : 'Use Dark'}
-              </button>
+
+              <div className="border-t border-[#E7E9F2] dark:border-[#1C2242] pt-2.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#080E49] dark:text-slate-100">
+                    Auto theme switch
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Light 6 AM – 6 PM, dark at night (MMT)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoTheme}
+                  aria-label="Toggle auto theme switch"
+                  onClick={() => setAutoTheme(!autoTheme)}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#080E49]/25 dark:focus:ring-[#5B6CF9]/40 ${
+                    autoTheme
+                      ? 'bg-[#080E49] dark:bg-[#3B49DF]'
+                      : 'bg-slate-300 dark:bg-[#2A325C]'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                      autoTheme ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </section>
 
@@ -609,7 +691,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ================================================================= */}
-      {/* MODAL 1: Fun Character Avatar Picker                              */}
+      {/* MODAL 1: Avatar Picker (Google Photo + 11 Characters = 3x4 Grid)  */}
       {/* ================================================================= */}
       {activeModal === 'avatar' && (
         <div
@@ -621,7 +703,7 @@ export default function ProfilePage() {
             aria-modal="true"
             aria-labelledby="avatar-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] shadow-2xl p-5 sm:p-6 space-y-5 animate-modal-slide"
+            className="w-full max-w-md bg-white dark:bg-[#0B0F26] rounded-3xl md:rounded-2xl border border-[#E7E9F2] dark:border-[#1C2242] shadow-2xl p-5 sm:p-6 space-y-5 animate-modal-slide max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -629,36 +711,66 @@ export default function ProfilePage() {
                   id="avatar-modal-title"
                   className="text-base font-extrabold text-[#080E49] dark:text-white"
                 >
-                  Choose Character Avatar
+                  Choose Avatar
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Pick a character, sync Google, or reset to initials.
+                  Pick a photo or character to preview, then save.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 hover:text-[#080E49] dark:hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 hover:text-[#080E49] dark:hover:text-white flex items-center justify-center flex-shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Live Hero Preview */}
-            <div className="flex flex-col items-center space-y-2 py-1">
+            {/* Live Preview */}
+            <div className="flex flex-col items-center space-y-2 py-0.5">
               <div className="p-[3px] rounded-full bg-gradient-to-tr from-[#3B49DF] via-[#8D9AFA] to-[#2DD4BF]">
                 <div className="p-[2px] rounded-full bg-white dark:bg-[#0B0F26]">
-                  <UserAvatar name={account.name} image={account.image} size={80} />
+                  {avatarDraft.mode === 'google' && !account.googleImage ? (
+                    <div className="w-20 h-20 rounded-full bg-[#F6F7FB] dark:bg-[#141936] flex items-center justify-center">
+                      <svg className="w-9 h-9" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                        />
+                      </svg>
+                    </div>
+                  ) : (
+                    <UserAvatar
+                      name={account.name}
+                      image={draftImageValue}
+                      size={80}
+                    />
+                  )}
                 </div>
               </div>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {activePresetId
-                  ? PRESET_AVATARS.find((p) => p.id === activePresetId)?.label
-                  : isGooglePhotoActive
-                  ? 'Google Profile Photo'
-                  : 'Initials Avatar'}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {previewLabel}
+                </span>
+                {hasAvatarChanges && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#242B52]">
+                    Unsaved
+                  </span>
+                )}
+              </div>
             </div>
 
             {avatarError && (
@@ -672,22 +784,96 @@ export default function ProfilePage() {
                     href="/api/auth/google?next=%2Fprofile"
                     className="font-semibold underline text-[#080E49] dark:text-[#8D9AFA] whitespace-nowrap"
                   >
-                    Sync with Google →
+                    Connect Google →
                   </a>
                 )}
               </div>
             )}
 
-            {/* 4x2 Character Grid */}
+            {/* 4x3 Grid: Google Photo + 11 Character Avatars */}
             <div className="grid grid-cols-4 gap-3">
+              {/* Slot 1: Google Photo */}
+              <button
+                type="button"
+                disabled={savingAvatar}
+                onClick={() => {
+                  setAvatarDraft({ mode: 'google' });
+                  if (!account.googleImage) {
+                    setAvatarError('Sign in with Google once to load your Google photo.');
+                    setAvatarErrorCode('GOOGLE_PHOTO_NEEDS_SYNC');
+                  } else {
+                    setAvatarError(null);
+                    setAvatarErrorCode(undefined);
+                  }
+                }}
+                className="flex flex-col items-center space-y-1.5 group focus:outline-none disabled:opacity-60"
+              >
+                <div
+                  className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden flex items-center justify-center bg-[#F6F7FB] dark:bg-[#141936] border border-[#E7E9F2] dark:border-[#242B52] transition-all ${
+                    avatarDraft.mode === 'google'
+                      ? 'ring-2 ring-offset-2 ring-[#080E49] dark:ring-[#5B6CF9] dark:ring-offset-[#0B0F26] scale-105'
+                      : 'opacity-90 group-hover:opacity-100 group-hover:scale-105'
+                  }`}
+                >
+                  {account.googleImage && !googleTileError ? (
+                    <img
+                      src={account.googleImage}
+                      alt="Google photo"
+                      referrerPolicy="no-referrer"
+                      onError={() => setGoogleTileError(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <svg className="w-6 h-6" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                      />
+                    </svg>
+                  )}
+                  {avatarDraft.mode === 'google' && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                      <Check className="w-5 h-5 text-white drop-shadow" strokeWidth={3} />
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[11px] font-semibold truncate max-w-full ${
+                    avatarDraft.mode === 'google'
+                      ? 'text-[#080E49] dark:text-[#8D9AFA] font-bold'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Google
+                </span>
+              </button>
+
+              {/* Slots 2-12: 11 Fun Character Avatars */}
               {PRESET_AVATARS.map((preset) => {
-                const selected = activePresetId === preset.id;
+                const selected =
+                  avatarDraft.mode === 'vector' && avatarDraft.avatarId === preset.id;
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     disabled={savingAvatar}
-                    onClick={() => handleAvatarUpdate({ mode: 'vector', avatarId: preset.id })}
+                    onClick={() => {
+                      setAvatarDraft({ mode: 'vector', avatarId: preset.id });
+                      setAvatarError(null);
+                      setAvatarErrorCode(undefined);
+                    }}
                     className="flex flex-col items-center space-y-1.5 group focus:outline-none disabled:opacity-60"
                   >
                     <div
@@ -718,28 +904,28 @@ export default function ProfilePage() {
               })}
             </div>
 
-            {/* Secondary Avatar Actions */}
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E7E9F2] dark:border-[#1C2242]">
+            {/* Confirm Save & Reset Actions */}
+            <div className="flex items-center justify-between gap-2.5 pt-2 border-t border-[#E7E9F2] dark:border-[#1C2242]">
               <button
                 type="button"
-                disabled={savingAvatar}
-                onClick={() => handleAvatarUpdate({ mode: 'google' })}
-                className={`flex-1 py-2.5 px-3 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap disabled:opacity-50 ${
-                  isGooglePhotoActive
-                    ? 'bg-[#080E49] text-white border-[#080E49] dark:bg-[#3B49DF] dark:border-[#3B49DF]'
-                    : 'bg-[#F6F7FB] dark:bg-[#141936] text-[#080E49] dark:text-slate-200 border-[#E7E9F2] dark:border-[#1C2242] hover:border-[#080E49]/40'
-                }`}
+                disabled={savingAvatar || !hasAvatarChanges}
+                onClick={handleSaveAvatar}
+                className="flex-1 py-2.5 px-4 rounded-full text-xs font-bold bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                Use Google Photo
+                {savingAvatar ? 'Saving...' : 'Save'}
               </button>
               <button
                 type="button"
-                disabled={savingAvatar || account.image === null}
-                onClick={() => handleAvatarUpdate({ mode: 'reset' })}
-                className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-full text-xs font-semibold border border-[#E7E9F2] dark:border-[#1C2242] text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors whitespace-nowrap disabled:opacity-40"
+                disabled={savingAvatar || avatarDraft.mode === 'reset'}
+                onClick={() => {
+                  setAvatarDraft({ mode: 'reset' });
+                  setAvatarError(null);
+                  setAvatarErrorCode(undefined);
+                }}
+                className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-4 rounded-full text-xs font-semibold border border-[#E7E9F2] dark:border-[#1C2242] text-slate-600 dark:text-slate-300 hover:bg-[#F6F7FB] dark:hover:bg-[#141936] transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Initials</span>
+                <span>Reset</span>
               </button>
             </div>
           </div>

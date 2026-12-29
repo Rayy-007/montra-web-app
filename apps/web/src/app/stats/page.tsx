@@ -272,7 +272,7 @@ export default function StatsPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Loading session..." theme="indigo" />
+        <ProgressLoading message="Loading your account..." theme="indigo" />
       </div>
     );
   }
@@ -474,7 +474,7 @@ export default function StatsPage() {
 
       {loading && !(viewMode === 'MONTH' ? monthStats : yearStats) ? (
         <div className="py-16 flex justify-center">
-          <ProgressLoading message="Analyzing your financial data..." theme="indigo" />
+          <ProgressLoading message="Loading your summary..." theme="indigo" />
         </div>
       ) : viewMode === 'MONTH' && monthStats ? (
         <MonthlyStatsView

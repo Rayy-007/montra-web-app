@@ -208,6 +208,104 @@ export const PresetAvatarSvg: React.FC<{ avatarId: string; className?: string }>
         </svg>
       );
 
+    case 'panda-cozy':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect width="64" height="64" fill={def.bg} />
+          <circle cx="32" cy="34" r="23" fill="#CBD5E1" opacity="0.16" />
+          {/* Cozy Mint Scarf & Shoulders */}
+          <path d="M14 64 C16 50 24 46 32 46 C40 46 48 50 50 64 Z" fill="#1E293B" />
+          <rect x="20" y="44" width="24" height="7" rx="3.5" fill="#2DD4BF" />
+          <path d="M36 49 L41 59 L35 59 L33 49 Z" fill="#14B8A6" />
+          {/* Round Panda Ears */}
+          <circle cx="19" cy="21" r="6" fill="#0F172A" />
+          <circle cx="45" cy="21" r="6" fill="#0F172A" />
+          <circle cx="19" cy="21" r="2.6" fill="#334155" />
+          <circle cx="45" cy="21" r="2.6" fill="#334155" />
+          {/* Fluffy White Head */}
+          <ellipse cx="32" cy="33" rx="15" ry="13.5" fill="#F8FAFC" />
+          {/* Dark Eye Patches */}
+          <ellipse cx="25.5" cy="32" rx="4.4" ry="5.1" transform="rotate(-14 25.5 32)" fill="#0F172A" />
+          <ellipse cx="38.5" cy="32" rx="4.4" ry="5.1" transform="rotate(14 38.5 32)" fill="#0F172A" />
+          {/* Sparkly Eyes */}
+          <circle cx="26" cy="31.5" r="1.7" fill="#FFFFFF" />
+          <circle cx="38" cy="31.5" r="1.7" fill="#FFFFFF" />
+          <circle cx="26.6" cy="31" r="0.6" fill="#0F172A" />
+          <circle cx="38.6" cy="31" r="0.6" fill="#0F172A" />
+          {/* Rosy Cheeks, Nose & Smile */}
+          <circle cx="20.5" cy="36.5" r="2.3" fill="#FB7185" opacity="0.45" />
+          <circle cx="43.5" cy="36.5" r="2.3" fill="#FB7185" opacity="0.45" />
+          <ellipse cx="32" cy="36.2" rx="2.4" ry="1.6" fill="#0F172A" />
+          <path d="M29 39.2 Q32 41.6 35 39.2" fill="none" stroke="#0F172A" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'chef-toque':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect width="64" height="64" fill={def.bg} />
+          <circle cx="48" cy="18" r="15" fill="#FB7185" opacity="0.2" />
+          {/* White Chef Jacket & Neckerchief */}
+          <path d="M13 64 C15 50 23 46 32 46 C41 46 49 50 51 64 Z" fill="#F8FAFC" />
+          <path d="M25 46 L32 54 L39 46 Z" fill="#F59E0B" />
+          <circle cx="32" cy="54" r="2.2" fill="#D97706" />
+          <rect x="28" y="40" width="8" height="8" rx="4" fill="#F6CAA8" />
+          {/* Ears & Face */}
+          <circle cx="20" cy="34" r="3.2" fill="#F1B78E" />
+          <circle cx="44" cy="34" r="3.2" fill="#F1B78E" />
+          <circle cx="32" cy="34" r="12" fill="#FDE0C6" />
+          {/* Fluffy White Chef Toque Hat */}
+          <circle cx="24" cy="17" r="6.5" fill="#FFFFFF" />
+          <circle cx="32" cy="14" r="7.5" fill="#FFFFFF" />
+          <circle cx="40" cy="17" r="6.5" fill="#FFFFFF" />
+          <rect x="19" y="18" width="26" height="8.5" rx="2.5" fill="#FFFFFF" />
+          <rect x="19" y="23.5" width="26" height="2.8" rx="1.2" fill="#E2E8F0" />
+          <line x1="27" y1="15" x2="27" y2="21.5" stroke="#E2E8F0" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="37" y1="15" x2="37" y2="21.5" stroke="#E2E8F0" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Eyes, Cheeks & Happy Smile */}
+          <circle cx="27" cy="33.5" r="1.8" fill="#1E1B4B" />
+          <circle cx="37" cy="33.5" r="1.8" fill="#1E1B4B" />
+          <circle cx="27.6" cy="32.8" r="0.6" fill="#FFFFFF" />
+          <circle cx="37.6" cy="32.8" r="0.6" fill="#FFFFFF" />
+          <circle cx="24" cy="36.8" r="2.2" fill="#FB7185" opacity="0.45" />
+          <circle cx="40" cy="36.8" r="2.2" fill="#FB7185" opacity="0.45" />
+          <path d="M28.5 38.5 Q32 42 35.5 38.5" fill="none" stroke="#9A3412" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'frog-hat':
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect width="64" height="64" fill={def.bg} />
+          <circle cx="16" cy="48" r="16" fill="#34D399" opacity="0.18" />
+          {/* Cozy Cream Tee */}
+          <path d="M14 64 C16 50 24 46 32 46 C40 46 48 50 50 64 Z" fill="#ECFDF5" />
+          <path d="M26 46 Q32 52 38 46" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="28" y="40" width="8" height="8" rx="4" fill="#F9CAA4" />
+          {/* Face */}
+          <circle cx="32" cy="34" r="12" fill="#FDE1C8" />
+          {/* Cute Dark Hair Framing Sides */}
+          <path d="M20 34 C19 26 24 26 25 32 Z" fill="#1E293B" />
+          <path d="M44 34 C45 26 40 26 39 32 Z" fill="#1E293B" />
+          {/* Frog Hat Top Eyes */}
+          <circle cx="22.5" cy="18.5" r="5" fill="#10B981" />
+          <circle cx="41.5" cy="18.5" r="5" fill="#10B981" />
+          <circle cx="22.5" cy="18" r="2.7" fill="#FFFFFF" />
+          <circle cx="41.5" cy="18" r="2.7" fill="#FFFFFF" />
+          <circle cx="22.8" cy="18" r="1.4" fill="#0F172A" />
+          <circle cx="41.2" cy="18" r="1.4" fill="#0F172A" />
+          {/* Frog Bucket Hat Dome & Brim */}
+          <path d="M18 28 C18 16 46 16 46 28 Z" fill="#10B981" />
+          <path d="M15 28 Q32 23 49 28 Q49 32 45 31.5 Q32 28.5 19 31.5 Q15 32 15 28 Z" fill="#34D399" />
+          {/* Happy Eyes, Blush & Grin */}
+          <path d="M24.5 34.5 Q26.8 32.5 29 34.5" fill="none" stroke="#1E293B" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M35 34.5 Q37.2 32.5 39.5 34.5" fill="none" stroke="#1E293B" strokeWidth="1.9" strokeLinecap="round" />
+          <circle cx="24" cy="37.5" r="2.2" fill="#FB7185" opacity="0.45" />
+          <circle cx="40" cy="37.5" r="2.2" fill="#FB7185" opacity="0.45" />
+          <path d="M29 39.2 Q32 41.8 35 39.2" fill="none" stroke="#9A3412" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+
     case 'shiba-buddy':
     default:
       return (

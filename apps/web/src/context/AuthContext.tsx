@@ -26,10 +26,7 @@ export interface SendOtpResponse {
 }
 
 export interface SessionIssue {
-  kind: 'waking_api' | 'waking_db' | 'rate_limited' | 'server_error';
-  status?: number;
-  errorCode?: string;
-  isUpstreamRateLimit?: boolean;
+  kind: 'waking' | 'busy' | 'error';
   attempts: number;
 }
 
@@ -40,8 +37,6 @@ interface AuthContextType {
   sessionUnavailable: boolean;
   sessionIssue: SessionIssue | null;
   retryingSession: boolean;
-  nextRetryInSec: number | null;
-  cooldownActive: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
   sendRegisterOtp: (name: string, email: string) => Promise<SendOtpResponse>;
@@ -83,12 +78,8 @@ function parseRetryAfterSeconds(headers: Record<string, any> | undefined): numbe
 }
 
 function classifySessionError(err: any): {
-  status?: number;
-  errorCode?: string;
-  isTimeout: boolean;
-  isHardServerError: boolean;
-  isRateLimited: boolean;
-  isUpstreamRateLimit: boolean;
+  isHardError: boolean;
+  isBusy: boolean;
   retryAfterSec: number | null;
 } {
   const status = typeof err?.response?.status === 'number' ? err.response.status : undefined;
@@ -96,37 +87,18 @@ function classifySessionError(err: any): {
   const isJsonObject = Boolean(data && typeof data === 'object' && !Array.isArray(data));
   const rawCode = isJsonObject ? data.errorCode : undefined;
   const errorCode = typeof rawCode === 'string' && rawCode.trim() ? rawCode.trim() : undefined;
-  const isTimeout = err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT' || status === 504;
-  const isRateLimited = status === 429;
-  const isUpstreamRateLimit = isRateLimited && !errorCode;
-  const isHardServerError = status === 500 && errorCode !== 'DB_UNREACHABLE';
-  const retryAfterSec = isRateLimited ? parseRetryAfterSeconds(err?.response?.headers) : null;
-  return {
-    status,
-    errorCode,
-    isTimeout,
-    isHardServerError,
-    isRateLimited,
-    isUpstreamRateLimit,
-    retryAfterSec,
-  };
-}
-
-async function probeApiHealth(): Promise<boolean> {
-  try {
-    const res = await api.get('/health', { timeout: 8000 });
-    return res.status >= 200 && res.status < 300;
-  } catch {
-    return false;
-  }
+  const isBusy = status === 429;
+  const isHardError = status === 500 && errorCode !== 'DB_UNREACHABLE';
+  const retryAfterSec = isBusy ? parseRetryAfterSeconds(err?.response?.headers) : null;
+  return { isHardError, isBusy, retryAfterSec };
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Single patient wait covers Render Free cold boots (~30-60s) under Vercel's 120s rewrite limit
+// Patient single-flight wait covers cold starts cleanly without spamming requests
 const INITIAL_SESSION_TIMEOUT_MS = 65_000;
-const AUTO_RETRY_BACKOFF_SEC = [15, 30, 45];
-const RATE_LIMIT_BACKOFF_SEC = [20, 35, 60];
+const AUTO_RETRY_BACKOFF_SEC = [15, 25, 40];
+const BUSY_BACKOFF_SEC = [20, 35, 60];
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -135,12 +107,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const [sessionIssue, setSessionIssue] = useState<SessionIssue | null>(null);
   const [retryingSession, setRetryingSession] = useState(false);
-  const [nextRetryInSec, setNextRetryInSec] = useState<number | null>(null);
-  const [cooldownActive, setCooldownActive] = useState(false);
 
   const autoRetryCountRef = useRef(0);
   const totalAttemptsRef = useRef(0);
-  const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const inFlightRef = useRef(false);
 
@@ -151,37 +121,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const startElapsedTimer = useCallback(() => {
-    stopElapsedTimer();
-    const startedAt = Date.now();
-    setCheckingElapsedSec(0);
-    elapsedTimerRef.current = setInterval(() => {
-      setCheckingElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-  }, [stopElapsedTimer]);
+  const ensureElapsedTimer = useCallback(
+    (reset = false) => {
+      if (!reset && elapsedTimerRef.current) return;
+      stopElapsedTimer();
+      const startedAt = Date.now();
+      setCheckingElapsedSec(0);
+      elapsedTimerRef.current = setInterval(() => {
+        setCheckingElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
+      }, 1000);
+    },
+    [stopElapsedTimer]
+  );
 
   const clearAutoRetryTimer = useCallback(() => {
-    if (countdownTimerRef.current) {
-      clearInterval(countdownTimerRef.current);
-      countdownTimerRef.current = null;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
-    setNextRetryInSec(null);
-    setCooldownActive(false);
   }, []);
 
   const checkSessionOnce = useCallback(
     async (
       isActive: () => boolean = () => true,
-      requestTimeoutMs = INITIAL_SESSION_TIMEOUT_MS
-    ): Promise<'resolved' | { kind: 'retry'; delaySec: number; lockButton: boolean }> => {
+      resetElapsed = false
+    ): Promise<'resolved' | { kind: 'retry'; delaySec: number }> => {
       if (inFlightRef.current) return 'resolved';
       inFlightRef.current = true;
       totalAttemptsRef.current += 1;
       const attemptNum = totalAttemptsRef.current;
-      startElapsedTimer();
+      ensureElapsedTimer(resetElapsed);
 
       try {
-        const res = await api.get('/auth/me', { timeout: requestTimeoutMs });
+        const res = await api.get('/auth/me', { timeout: INITIAL_SESSION_TIMEOUT_MS });
         if (isActive()) {
           clearAutoRetryTimer();
           stopElapsedTimer();
@@ -198,7 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isActive()) return 'resolved';
 
         if (!isTransientSessionError(err)) {
-          // Definitive auth rejection (e.g., 401/403/404) — session truly ended
+          // Definitive auth rejection (401/403/404) — signed out
           clearAutoRetryTimer();
           stopElapsedTimer();
           autoRetryCountRef.current = 0;
@@ -212,99 +184,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const info = classifySessionError(err);
-        stopElapsedTimer();
 
-        if (info.isHardServerError) {
+        if (info.isHardError) {
           clearAutoRetryTimer();
-          setSessionIssue({
-            kind: 'server_error',
-            status: info.status,
-            errorCode: info.errorCode || 'INTERNAL_ERROR',
-            attempts: attemptNum,
-          });
+          stopElapsedTimer();
+          setSessionIssue({ kind: 'error', attempts: attemptNum });
           setSessionUnavailable(true);
           setLoading(false);
           setRetryingSession(false);
           return 'resolved';
         }
 
-        if (info.isRateLimited) {
-          const stepDelay =
-            RATE_LIMIT_BACKOFF_SEC[
-              Math.min(autoRetryCountRef.current, RATE_LIMIT_BACKOFF_SEC.length - 1)
-            ];
-          const delaySec = info.retryAfterSec ? Math.max(info.retryAfterSec, stepDelay) : stepDelay;
+        // Stay in the calm loading state and keep trying quietly before ever asking the user to retry
+        const canAutoRetry = autoRetryCountRef.current < AUTO_RETRY_BACKOFF_SEC.length;
+        if (canAutoRetry) {
+          const backoffList = info.isBusy ? BUSY_BACKOFF_SEC : AUTO_RETRY_BACKOFF_SEC;
+          const baseDelay =
+            backoffList[Math.min(autoRetryCountRef.current, backoffList.length - 1)];
+          const delaySec = info.retryAfterSec
+            ? Math.max(info.retryAfterSec, baseDelay)
+            : baseDelay;
+
           setSessionIssue({
-            kind: 'rate_limited',
-            status: info.status,
-            errorCode: info.errorCode || 'UPSTREAM_BUSY',
-            isUpstreamRateLimit: info.isUpstreamRateLimit,
+            kind: info.isBusy ? 'busy' : 'waking',
             attempts: attemptNum,
           });
-          setSessionUnavailable(true);
-          setLoading(false);
-          setRetryingSession(false);
-          return { kind: 'retry', delaySec, lockButton: true };
+          setSessionUnavailable(false);
+          setLoading(true);
+          setRetryingSession(true);
+          return { kind: 'retry', delaySec };
         }
 
-        // Only probe /api/health when the server actually replied with 5xx (never on abort/timeout,
-        // so we don't double-hit a waking free container and trigger upstream 429s).
-        const shouldProbeHealth = Boolean(info.status && info.status >= 500 && !info.isTimeout);
-        const apiAlive = shouldProbeHealth ? await probeApiHealth() : false;
-        if (!isActive()) return 'resolved';
-
-        const delaySec =
-          AUTO_RETRY_BACKOFF_SEC[
-            Math.min(autoRetryCountRef.current, AUTO_RETRY_BACKOFF_SEC.length - 1)
-          ];
+        // Only show manual "Try again" after all quiet automatic tries finish
+        clearAutoRetryTimer();
+        stopElapsedTimer();
         setSessionIssue({
-          kind: apiAlive ? 'waking_db' : 'waking_api',
-          status: info.status,
-          errorCode:
-            info.errorCode ||
-            (info.isTimeout ? 'TIMEOUT' : apiAlive ? 'DB_UNREACHABLE' : 'API_UNREACHABLE'),
+          kind: info.isBusy ? 'busy' : 'waking',
           attempts: attemptNum,
         });
         setSessionUnavailable(true);
         setLoading(false);
         setRetryingSession(false);
-        return { kind: 'retry', delaySec, lockButton: false };
+        return 'resolved';
       } finally {
         inFlightRef.current = false;
       }
     },
-    [clearAutoRetryTimer, startElapsedTimer, stopElapsedTimer]
+    [clearAutoRetryTimer, ensureElapsedTimer, stopElapsedTimer]
   );
 
   const scheduleAutoRetry = useCallback(
-    (delaySec: number, lockButton: boolean, isActive: () => boolean = () => true) => {
+    (delaySec: number, isActive: () => boolean = () => true) => {
       clearAutoRetryTimer();
-      if (autoRetryCountRef.current >= AUTO_RETRY_BACKOFF_SEC.length) {
-        return;
-      }
       autoRetryCountRef.current += 1;
-      let remaining = delaySec;
-      setNextRetryInSec(remaining);
-      setCooldownActive(lockButton);
-
-      countdownTimerRef.current = setInterval(() => {
-        if (!isActive()) {
-          clearAutoRetryTimer();
-          return;
-        }
-        remaining -= 1;
-        if (remaining <= 0) {
-          clearAutoRetryTimer();
-          setRetryingSession(true);
-          void checkSessionOnce(isActive, INITIAL_SESSION_TIMEOUT_MS).then((outcome) => {
-            if (isActive() && outcome !== 'resolved') {
-              scheduleAutoRetry(outcome.delaySec, outcome.lockButton, isActive);
-            }
-          });
-          return;
-        }
-        setNextRetryInSec(remaining);
-      }, 1000);
+      retryTimerRef.current = setTimeout(() => {
+        if (!isActive()) return;
+        void checkSessionOnce(isActive, false).then((outcome) => {
+          if (isActive() && outcome !== 'resolved') {
+            scheduleAutoRetry(outcome.delaySec, isActive);
+          }
+        });
+      }, delaySec * 1000);
     },
     [checkSessionOnce, clearAutoRetryTimer]
   );
@@ -327,15 +267,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const retrySession = useCallback(async () => {
-    if (cooldownActive || inFlightRef.current) return;
+    if (inFlightRef.current) return;
     clearAutoRetryTimer();
     autoRetryCountRef.current = 0;
+    totalAttemptsRef.current = 0;
+    setSessionUnavailable(false);
+    setSessionIssue({ kind: 'waking', attempts: 0 });
+    setLoading(true);
     setRetryingSession(true);
-    const outcome = await checkSessionOnce(() => true, INITIAL_SESSION_TIMEOUT_MS);
+    const outcome = await checkSessionOnce(() => true, true);
     if (outcome !== 'resolved') {
-      scheduleAutoRetry(outcome.delaySec, outcome.lockButton, () => true);
+      scheduleAutoRetry(outcome.delaySec, () => true);
     }
-  }, [checkSessionOnce, clearAutoRetryTimer, cooldownActive, scheduleAutoRetry]);
+  }, [checkSessionOnce, clearAutoRetryTimer, scheduleAutoRetry]);
 
   useEffect(() => {
     // Clean up any legacy localStorage keys from the pre-cookie JWT implementation
@@ -347,9 +291,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let active = true;
-    void checkSessionOnce(() => active, INITIAL_SESSION_TIMEOUT_MS).then((outcome) => {
+    void checkSessionOnce(() => active, true).then((outcome) => {
       if (active && outcome !== 'resolved') {
-        scheduleAutoRetry(outcome.delaySec, outcome.lockButton, () => active);
+        scheduleAutoRetry(outcome.delaySec, () => active);
       }
     });
 
@@ -409,8 +353,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sessionUnavailable,
         sessionIssue,
         retryingSession,
-        nextRetryInSec,
-        cooldownActive,
         isAuthenticated: Boolean(user),
         login,
         sendRegisterOtp,

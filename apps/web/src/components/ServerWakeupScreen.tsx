@@ -9,24 +9,21 @@ interface ServerWakeupScreenProps {
   mode: 'checking' | 'unavailable';
   issue: SessionIssue | null;
   elapsedSec: number;
-  retrying: boolean;
-  nextRetryInSec: number | null;
-  cooldownActive: boolean;
   onRetry: () => void;
 }
 
-const WAKING_MESSAGES = [
-  { minSec: 0, text: 'Opening your Montra vault...' },
-  { minSec: 6, text: 'Dusting off the coin jar...' },
-  { minSec: 13, text: 'Waking up the vault keeper from a quick nap...' },
-  { minSec: 23, text: 'Counting every kyat twice so the math stays crisp...' },
-  { minSec: 36, text: 'Warming up your budgets and ledgers...' },
-  { minSec: 50, text: 'Almost ready — free server is stretching awake!' },
+const LOADING_MESSAGES = [
+  { minSec: 0, text: 'Opening Montra...' },
+  { minSec: 6, text: 'Getting things ready...' },
+  { minSec: 14, text: 'Just a moment, waking things up...' },
+  { minSec: 25, text: 'Preparing your balances...' },
+  { minSec: 40, text: 'Almost ready for you...' },
+  { minSec: 55, text: 'Taking a little longer than usual. Still trying...' },
 ];
 
-function getWakingMessage(elapsedSec: number): string {
-  let chosen = WAKING_MESSAGES[0].text;
-  for (const step of WAKING_MESSAGES) {
+function getSimpleLoadingMessage(elapsedSec: number): string {
+  let chosen = LOADING_MESSAGES[0].text;
+  for (const step of LOADING_MESSAGES) {
     if (elapsedSec >= step.minSec) {
       chosen = step.text;
     }
@@ -51,7 +48,7 @@ const VaultMascot: React.FC<{ variant: 'sleeping' | 'syncing' | 'tea' | 'alert' 
         viewBox="0 0 140 120"
         className="relative w-32 h-28 overflow-visible"
         role="img"
-        aria-label="Montra piggy bank vault mascot"
+        aria-label="Montra piggy bank mascot"
       >
         {/* Floating gold coin */}
         <g className={isAlert ? '' : 'animate-montra-coin'}>
@@ -81,7 +78,7 @@ const VaultMascot: React.FC<{ variant: 'sleeping' | 'syncing' | 'tea' | 'alert' 
           </g>
         )}
 
-        {/* Calm steam puffs for rate-limit breather */}
+        {/* Calm steam puffs while taking a brief pause */}
         {isTea && (
           <g stroke="#0F766E" strokeWidth="2" strokeLinecap="round" fill="none">
             <path d="M107 62c-2-4 2-6 0-10" className="animate-montra-steam" />
@@ -112,7 +109,7 @@ const VaultMascot: React.FC<{ variant: 'sleeping' | 'syncing' | 'tea' | 'alert' 
             className="fill-[#080E49] dark:fill-[#3B49DF]"
           />
 
-          {/* Main vault-piggy torso */}
+          {/* Main torso */}
           <rect
             x="36"
             y="44"
@@ -164,7 +161,7 @@ const VaultMascot: React.FC<{ variant: 'sleeping' | 'syncing' | 'tea' | 'alert' 
           <circle cx="46" cy="72" r="3.5" className="fill-rose-300/45 dark:fill-rose-200/35" />
           <circle cx="94" cy="72" r="3.5" className="fill-rose-300/45 dark:fill-rose-200/35" />
 
-          {/* Tiny teacup beside mascot during rate-limit cooldown */}
+          {/* Tiny teacup during busy pause */}
           {isTea && (
             <g>
               <rect x="103" y="68" width="15" height="13" rx="4" fill="#0F766E" />
@@ -177,7 +174,7 @@ const VaultMascot: React.FC<{ variant: 'sleeping' | 'syncing' | 'tea' | 'alert' 
             </g>
           )}
 
-          {/* Tiny status dot during alert */}
+          {/* Tiny status dot if exhausted */}
           {isAlert && (
             <g>
               <circle cx="106" cy="48" r="9" fill="#BE123C" />
@@ -204,78 +201,38 @@ export const ServerWakeupScreen: React.FC<ServerWakeupScreenProps> = ({
   mode,
   issue,
   elapsedSec,
-  retrying,
-  nextRetryInSec,
-  cooldownActive,
   onRetry,
 }) => {
-  const isChecking = mode === 'checking' || retrying;
+  const isChecking = mode === 'checking';
 
   let variant: 'sleeping' | 'syncing' | 'tea' | 'alert' = 'sleeping';
-  let title = 'Waking up Montra';
-  let description = getWakingMessage(elapsedSec);
-  let helperHint: string | null = 'Please keep this tab open — refreshing restarts the queue.';
+  let title = 'Getting things ready';
+  let description = getSimpleLoadingMessage(elapsedSec);
+  let helperHint: string | null = "We'll open Montra as soon as it's ready.";
 
-  if (!isChecking && issue) {
-    if (issue.kind === 'waking_db') {
-      variant = 'syncing';
-      title = 'Database is connecting';
-      description =
-        "Montra's API is awake and linking to your cloud vault. Your session is completely safe.";
-      helperHint = 'Usually finishes in just a few seconds.';
-    } else if (issue.kind === 'rate_limited') {
+  if (isChecking) {
+    if (issue?.kind === 'busy') {
       variant = 'tea';
-      title = 'Quick breather needed';
-      description = issue.isUpstreamRateLimit
-        ? 'The hosting server is temporarily throttling requests while waking up. We paused briefly so it clears faster.'
-        : 'Too many requests arrived at once. Giving the server a short pause before retrying safely.';
-      helperHint = 'Your session is safe — no need to keep refreshing.';
-    } else if (issue.kind === 'server_error') {
-      variant = 'alert';
-      title = 'Connection hiccup';
-      description =
-        'The server returned an unexpected error while checking your session. Please try again in a moment.';
-      helperHint = null;
+      title = 'Almost there';
+      description = 'A little busy right now. Trying again for you shortly...';
+    } else if (elapsedSec >= 25) {
+      variant = 'syncing';
+      title = 'Preparing your account';
+      description = getSimpleLoadingMessage(elapsedSec);
     } else {
       variant = 'sleeping';
-      title = 'Server is waking up';
-      description =
-        "On free hosting, the server takes a short nap when idle. It's stretching awake right now — your session is safe.";
-      helperHint = 'Please keep this tab open while we reconnect automatically.';
+      title = elapsedSec >= 14 ? 'Waking things up' : 'Opening Montra';
+      description = getSimpleLoadingMessage(elapsedSec);
     }
-  } else if (retrying && issue?.kind === 'waking_db') {
-    variant = 'syncing';
-    title = 'Connecting to vault';
-    description = 'Checking your cloud database connection...';
-  } else if (isChecking) {
-    variant = elapsedSec >= 25 ? 'syncing' : 'sleeping';
-    title = elapsedSec >= 13 ? 'Waking up Montra' : 'Opening your vault';
-    description = getWakingMessage(elapsedSec);
+  } else {
+    variant = issue?.kind === 'busy' ? 'tea' : 'alert';
+    title = 'Still having trouble';
+    description = "We couldn't open Montra just now. Please try again in a moment.";
+    helperHint = null;
   }
 
-  // Smooth calm progress percentage during active wake-up check
-  const progressPct = isChecking
-    ? Math.min(94, Math.round(12 + (1 - Math.exp(-elapsedSec / 22)) * 84))
-    : issue?.kind === 'rate_limited'
-      ? 35
-      : 18;
-
-  const diagParts: string[] = [];
-  if (!isChecking && issue) {
-    if (issue.status) diagParts.push(`HTTP ${issue.status}`);
-    if (issue.kind === 'rate_limited' && issue.isUpstreamRateLimit) {
-      diagParts.push('Upstream busy');
-    } else if (issue.errorCode) {
-      diagParts.push(issue.errorCode);
-    }
-  }
-
-  const buttonDisabled = isChecking || (cooldownActive && nextRetryInSec !== null);
-  const buttonLabel = isChecking
-    ? 'Waking up...'
-    : cooldownActive && nextRetryInSec !== null
-      ? `Retry available in ${nextRetryInSec}s`
-      : 'Retry Connection';
+  // Smooth calm asymptotic progress while quietly connecting and auto-retrying
+  const progressPct = Math.min(95, Math.round(12 + (1 - Math.exp(-elapsedSec / 28)) * 84));
 
   return (
     <div className="min-h-screen flex items-center justify-center px-5 py-8 bg-[#F6F7FB] md:bg-white dark:bg-[#050714]">
@@ -291,7 +248,7 @@ export const ServerWakeupScreen: React.FC<ServerWakeupScreenProps> = ({
           </p>
         </div>
 
-        {/* Smooth progress bar during active check */}
+        {/* Smooth calm progress bar while checking & auto-retrying */}
         {isChecking && (
           <div className="space-y-1.5 pt-1">
             <div className="w-full h-2 rounded-full bg-[#ECEEF6] dark:bg-[#1C2242] overflow-hidden">
@@ -301,25 +258,9 @@ export const ServerWakeupScreen: React.FC<ServerWakeupScreenProps> = ({
               />
             </div>
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 dark:text-slate-500 px-0.5 tabular-nums">
-              <span>{elapsedSec > 0 ? `${elapsedSec}s elapsed` : 'Connecting'}</span>
-              <span>Usually under 60s</span>
+              <span>Loading</span>
+              <span>{elapsedSec > 0 ? `${elapsedSec}s` : 'Starting'}</span>
             </div>
-          </div>
-        )}
-
-        {/* Diagnostic & auto-retry pills */}
-        {(diagParts.length > 0 || (nextRetryInSec !== null && !isChecking)) && (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {diagParts.length > 0 && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F7FB] dark:bg-[#141936] text-slate-500 dark:text-slate-400 border border-[#E7E9F2] dark:border-[#1C2242] tabular-nums">
-                {diagParts.join(' · ')}
-              </span>
-            )}
-            {nextRetryInSec !== null && !isChecking && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F3F4FF] dark:bg-[#141936] text-[#080E49] dark:text-[#8D9AFA] border border-[#E7E9F2] dark:border-[#1C2242] tabular-nums">
-                Auto-retry in {nextRetryInSec}s
-              </span>
-            )}
           </div>
         )}
 
@@ -327,25 +268,25 @@ export const ServerWakeupScreen: React.FC<ServerWakeupScreenProps> = ({
           <p className="text-[11px] text-slate-400 dark:text-slate-500">{helperHint}</p>
         )}
 
-        <div className="space-y-2.5 pt-1">
-          <button
-            type="button"
-            disabled={buttonDisabled}
-            onClick={onRetry}
-            className="w-full py-3 px-4 bg-[#080E49] hover:bg-[#10185F] disabled:opacity-70 disabled:cursor-not-allowed dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full transition-colors flex items-center justify-center space-x-2 whitespace-nowrap tabular-nums"
-          >
-            <RotateCcw className={`w-4 h-4 ${isChecking ? 'animate-spin' : ''}`} />
-            <span>{buttonLabel}</span>
-          </button>
-          {mode === 'unavailable' && (
+        {/* Only show manual Try again after quiet automatic tries finish */}
+        {!isChecking && (
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="w-full py-3 px-4 bg-[#080E49] hover:bg-[#10185F] dark:bg-[#3B49DF] dark:hover:bg-[#2F3CC7] text-white font-semibold rounded-full transition-colors flex items-center justify-center space-x-2 whitespace-nowrap"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Try again</span>
+            </button>
             <Link
               href="/login"
               className="block w-full py-2.5 px-4 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#080E49] dark:hover:text-white transition-colors"
             >
               Go to Sign In
             </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

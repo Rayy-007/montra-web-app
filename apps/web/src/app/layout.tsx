@@ -37,12 +37,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const override = sessionStorage.getItem('montra-theme-override');
+                const autoPref = localStorage.getItem('montra-theme-auto');
+                const savedTheme = localStorage.getItem('montra-theme');
+                const useAuto = autoPref === null ? true : autoPref === 'true';
                 let isDark = false;
-                if (override === 'dark') {
-                  isDark = true;
-                } else if (override === 'light') {
-                  isDark = false;
+                if (!useAuto && (savedTheme === 'dark' || savedTheme === 'light')) {
+                  isDark = savedTheme === 'dark';
                 } else {
                   const now = new Date();
                   let hour;

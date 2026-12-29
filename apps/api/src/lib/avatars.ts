@@ -7,6 +7,9 @@ export const PRESET_AVATAR_IDS = [
   'sunny-bob',
   'astro-explorer',
   'shiba-buddy',
+  'panda-cozy',
+  'chef-toque',
+  'frog-hat',
 ] as const;
 
 export type PresetAvatarId = (typeof PRESET_AVATAR_IDS)[number];
