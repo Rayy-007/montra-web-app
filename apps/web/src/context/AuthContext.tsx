@@ -113,6 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const stopElapsedTimer = useCallback(() => {
     if (elapsedTimerRef.current) {
@@ -143,7 +144,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const checkSessionOnce = useCallback(
     async (
-      isActive: () => boolean = () => true,
       resetElapsed = false
     ): Promise<'resolved' | { kind: 'retry'; delaySec: number }> => {
       if (inFlightRef.current) return 'resolved';
@@ -154,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       try {
         const res = await api.get('/auth/me', { timeout: INITIAL_SESSION_TIMEOUT_MS });
-        if (isActive()) {
+        if (mountedRef.current) {
           clearAutoRetryTimer();
           stopElapsedTimer();
           autoRetryCountRef.current = 0;
@@ -167,7 +167,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return 'resolved';
       } catch (err: any) {
-        if (!isActive()) return 'resolved';
+        if (!mountedRef.current) return 'resolved';
 
         if (!isTransientSessionError(err)) {
           // Definitive auth rejection (401/403/404) — signed out
@@ -234,14 +234,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const scheduleAutoRetry = useCallback(
-    (delaySec: number, isActive: () => boolean = () => true) => {
+    (delaySec: number) => {
       clearAutoRetryTimer();
       autoRetryCountRef.current += 1;
       retryTimerRef.current = setTimeout(() => {
-        if (!isActive()) return;
-        void checkSessionOnce(isActive, false).then((outcome) => {
-          if (isActive() && outcome !== 'resolved') {
-            scheduleAutoRetry(outcome.delaySec, isActive);
+        if (!mountedRef.current) return;
+        void checkSessionOnce(false).then((outcome) => {
+          if (mountedRef.current && outcome !== 'resolved') {
+            scheduleAutoRetry(outcome.delaySec);
           }
         });
       }, delaySec * 1000);
@@ -275,9 +275,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSessionIssue({ kind: 'waking', attempts: 0 });
     setLoading(true);
     setRetryingSession(true);
-    const outcome = await checkSessionOnce(() => true, true);
-    if (outcome !== 'resolved') {
-      scheduleAutoRetry(outcome.delaySec, () => true);
+    const outcome = await checkSessionOnce(true);
+    if (mountedRef.current && outcome !== 'resolved') {
+      scheduleAutoRetry(outcome.delaySec);
     }
   }, [checkSessionOnce, clearAutoRetryTimer, scheduleAutoRetry]);
 
@@ -290,19 +290,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore storage restrictions
     }
 
-    let active = true;
-    void checkSessionOnce(() => active, true).then((outcome) => {
-      if (active && outcome !== 'resolved') {
-        scheduleAutoRetry(outcome.delaySec, () => active);
-      }
-    });
+    mountedRef.current = true;
+
+    if (inFlightRef.current) {
+      // React StrictMode remounted while the initial /auth/me request is still in flight;
+      // keep the elapsed timer running without launching a duplicate request.
+      ensureElapsedTimer(false);
+    } else {
+      void checkSessionOnce(true).then((outcome) => {
+        if (mountedRef.current && outcome !== 'resolved') {
+          scheduleAutoRetry(outcome.delaySec);
+        }
+      });
+    }
 
     return () => {
-      active = false;
+      mountedRef.current = false;
       clearAutoRetryTimer();
       stopElapsedTimer();
     };
-  }, [checkSessionOnce, clearAutoRetryTimer, scheduleAutoRetry, stopElapsedTimer]);
+  }, [checkSessionOnce, clearAutoRetryTimer, ensureElapsedTimer, scheduleAutoRetry, stopElapsedTimer]);
 
   const login = async (email: string, password: string): Promise<User> => {
     const res = await api.post('/auth/login', { email, password });
