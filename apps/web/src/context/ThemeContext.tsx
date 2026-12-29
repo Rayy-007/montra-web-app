@@ -1,18 +1,21 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
 export type Theme = 'light' | 'dark' | 'auto';
 
 interface ThemeContextType {
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
+  autoTheme: boolean;
+  setAutoTheme: (enabled: boolean) => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 }
 
-const SESSION_OVERRIDE_KEY = 'montra-theme-override';
-const LEGACY_STORAGE_KEY = 'montra-theme';
+const AUTO_THEME_KEY = 'montra-theme-auto';
+const THEME_STORAGE_KEY = 'montra-theme';
+const LEGACY_SESSION_KEY = 'montra-theme-override';
 
 /**
  * Returns 'light' from 06:00–17:59 MMT (Asia/Yangon, UTC+06:30)
@@ -41,22 +44,28 @@ export function getMmtTheme(date: Date = new Date()): 'light' | 'dark' {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>('auto');
+  const [autoTheme, setAutoThemeState] = useState<boolean>(false);
+  const [manualTheme, setManualTheme] = useState<'light' | 'dark'>('light');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     try {
-      // Clear legacy permanent override so MMT auto-detection works on each new visit
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-      const sessionOverride = sessionStorage.getItem(SESSION_OVERRIDE_KEY);
-      if (sessionOverride === 'light' || sessionOverride === 'dark') {
-        setThemeState(sessionOverride);
+      // Remove legacy temporary session override key
+      sessionStorage.removeItem(LEGACY_SESSION_KEY);
+      const savedAuto = localStorage.getItem(AUTO_THEME_KEY);
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      const isAuto = savedAuto === 'true';
+
+      setAutoThemeState(isAuto);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        setManualTheme(savedTheme);
       } else {
-        setThemeState('auto');
+        setManualTheme('light');
       }
     } catch {
-      setThemeState('auto');
+      setAutoThemeState(false);
+      setManualTheme('light');
     }
     setMounted(true);
   }, []);
@@ -65,8 +74,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!mounted) return;
 
     const applyTheme = () => {
-      const nextResolved: 'light' | 'dark' =
-        theme === 'auto' ? getMmtTheme() : theme;
+      const nextResolved: 'light' | 'dark' = autoTheme ? getMmtTheme() : manualTheme;
       const root = document.documentElement;
       if (nextResolved === 'dark') {
         root.classList.add('dark');
@@ -79,32 +87,54 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     applyTheme();
 
     try {
-      if (theme === 'light' || theme === 'dark') {
-        sessionStorage.setItem(SESSION_OVERRIDE_KEY, theme);
-      } else {
-        sessionStorage.removeItem(SESSION_OVERRIDE_KEY);
+      localStorage.setItem(AUTO_THEME_KEY, String(autoTheme));
+      if (!autoTheme) {
+        localStorage.setItem(THEME_STORAGE_KEY, manualTheme);
       }
     } catch {
       // ignore storage errors
     }
 
-    if (theme !== 'auto') return;
+    if (!autoTheme) return;
 
     // Re-check every minute so open tabs smoothly switch at 6:00 AM / 6:00 PM MMT
     const timer = window.setInterval(applyTheme, 60_000);
     return () => window.clearInterval(timer);
-  }, [theme, mounted]);
+  }, [autoTheme, manualTheme, mounted]);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-  };
+  const setAutoTheme = useCallback(
+    (enabled: boolean) => {
+      if (enabled) {
+        setAutoThemeState(true);
+      } else {
+        setManualTheme(resolvedTheme);
+        setAutoThemeState(false);
+      }
+    },
+    [resolvedTheme]
+  );
 
-  const toggleTheme = () => {
-    setThemeState(resolvedTheme === 'dark' ? 'light' : 'dark');
-  };
+  const setTheme = useCallback((newTheme: Theme) => {
+    if (newTheme === 'auto') {
+      setAutoThemeState(true);
+    } else {
+      setManualTheme(newTheme);
+      setAutoThemeState(false);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const next: 'light' | 'dark' = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setManualTheme(next);
+    setAutoThemeState(false);
+  }, [resolvedTheme]);
+
+  const theme: Theme = autoTheme ? 'auto' : manualTheme;
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{ theme, resolvedTheme, autoTheme, setAutoTheme, setTheme, toggleTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   );

@@ -377,7 +377,7 @@ export default function BudgetsPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Authenticating session..." theme="indigo" />
+        <ProgressLoading message="Loading your account..." theme="indigo" />
       </div>
     );
   }
@@ -980,7 +980,7 @@ export default function BudgetsPage() {
 
         {loading && budgetData.categories.length === 0 ? (
           <div className="py-12 flex justify-center">
-            <ProgressLoading message="Syncing budget allocations & variance..." theme="indigo" />
+            <ProgressLoading message="Loading your budgets..." theme="indigo" />
           </div>
         ) : budgetData.categories.length === 0 ? (
           <div className="text-center py-12 text-slate-400 dark:text-slate-500 px-4">

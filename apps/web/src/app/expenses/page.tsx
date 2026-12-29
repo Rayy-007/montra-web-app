@@ -467,7 +467,7 @@ export default function ExpensesPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Authenticating session..." theme="rose" />
+        <ProgressLoading message="Loading your account..." theme="rose" />
       </div>
     );
   }
@@ -1153,7 +1153,7 @@ export default function ExpensesPage() {
         </div>
 
         {loading && transactions.length === 0 ? (
-          <ProgressLoading message="Fetching expense transactions..." theme="rose" />
+          <ProgressLoading message="Loading your expenses..." theme="rose" />
         ) : sortedTransactions.length > 0 ? (
           <>
             {/* Desktop Table View (Unchanged V1) */}

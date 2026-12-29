@@ -241,7 +241,7 @@ export default function IncomesPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <ProgressLoading message="Authenticating session..." theme="sky" />
+        <ProgressLoading message="Loading your account..." theme="sky" />
       </div>
     );
   }
@@ -463,7 +463,7 @@ export default function IncomesPage() {
 
         {loading && incomesData.items.length === 0 ? (
           <div className="py-12 flex justify-center">
-            <ProgressLoading message="Fetching income streams..." theme="sky" />
+            <ProgressLoading message="Loading your income..." theme="sky" />
           </div>
         ) : visibleIncomeItems.length > 0 ? (
           <>

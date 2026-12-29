@@ -10,7 +10,7 @@ interface ProgressLoadingProps {
 }
 
 export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
-  message = 'Loading data...',
+  message = 'Loading...',
   theme = 'sky',
   compact = false,
 }) => {
@@ -91,8 +91,8 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({
 
         {/* Subtle subtext */}
         <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 font-medium px-1">
-          <span>Connecting</span>
-          <span>Syncing Cloud</span>
+          <span>Loading</span>
+          <span>Getting ready</span>
         </div>
       </div>
     </div>
