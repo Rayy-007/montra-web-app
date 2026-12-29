@@ -114,6 +114,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const expensesCache = useRef<Record<string, any[]>>({});
   const budgetsCache = useRef<Record<string, any>>({});
   const incomesCache = useRef<Record<string, any>>({});
+  const categoriesLoadedForUserRef = useRef<string | null>(null);
 
   const getKey = (m?: number, y?: number) => `${m || month}-${y || year}`;
 
@@ -155,8 +156,8 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         api.get(`/insights/month?month=${month}&year=${year}`),
       ];
 
-      // Only fetch categories if not loaded yet
-      const shouldFetchCategories = categories.length === 0;
+      // Fetch categories once per user session without re-running refreshData on state update
+      const shouldFetchCategories = categoriesLoadedForUserRef.current !== userId;
       if (shouldFetchCategories) {
         calls.push(api.get('/categories'));
       }
@@ -173,6 +174,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setMonthlyAccounts(monthAccounts);
 
       if (shouldFetchCategories && results[1]) {
+        categoriesLoadedForUserRef.current = userId;
         setCategories(results[1].data);
       }
     } catch (error) {
@@ -180,12 +182,13 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } finally {
       setLoading(false);
     }
-  }, [userId, month, year, categories.length]);
+  }, [userId, month, year]);
 
   useEffect(() => {
     if (userId) {
       refreshData();
     } else {
+      categoriesLoadedForUserRef.current = null;
       setInsights(null);
       setAccounts([]);
       setMonthlyAccounts([]);
