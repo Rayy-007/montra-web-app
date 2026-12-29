@@ -39,9 +39,9 @@ export default function RootLayout({
               try {
                 const autoPref = localStorage.getItem('montra-theme-auto');
                 const savedTheme = localStorage.getItem('montra-theme');
-                const useAuto = autoPref === null ? true : autoPref === 'true';
+                const useAuto = autoPref === 'true';
                 let isDark = false;
-                if (!useAuto && (savedTheme === 'dark' || savedTheme === 'light')) {
+                if (!useAuto) {
                   isDark = savedTheme === 'dark';
                 } else {
                   const now = new Date();

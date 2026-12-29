@@ -44,7 +44,7 @@ export function getMmtTheme(date: Date = new Date()): 'light' | 'dark' {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [autoTheme, setAutoThemeState] = useState<boolean>(true);
+  const [autoTheme, setAutoThemeState] = useState<boolean>(false);
   const [manualTheme, setManualTheme] = useState<'light' | 'dark'>('light');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
@@ -55,17 +55,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       sessionStorage.removeItem(LEGACY_SESSION_KEY);
       const savedAuto = localStorage.getItem(AUTO_THEME_KEY);
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      const isAuto = savedAuto === null ? true : savedAuto === 'true';
+      const isAuto = savedAuto === 'true';
 
       setAutoThemeState(isAuto);
       if (savedTheme === 'light' || savedTheme === 'dark') {
         setManualTheme(savedTheme);
       } else {
-        setManualTheme(getMmtTheme());
+        setManualTheme('light');
       }
     } catch {
-      setAutoThemeState(true);
-      setManualTheme(getMmtTheme());
+      setAutoThemeState(false);
+      setManualTheme('light');
     }
     setMounted(true);
   }, []);
